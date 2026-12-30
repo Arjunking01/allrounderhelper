@@ -1,17 +1,29 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Download, X } from 'lucide-react';
+import { Download, RefreshCw, X } from 'lucide-react';
 import { useInstallPrompt } from '@/hooks/useInstallPrompt';
 
 /**
- * Branded bottom-anchored PWA install popup featuring the ALLROUNDER HELPER logo.
- * Stays available across visits until the user taps Install App.
+ * Branded bottom-anchored install / update popup featuring the ALLROUNDER HELPER logo.
+ *
+ * - On browsers: triggers instant 1-tap home-screen app installation (WebAPK/PWA),
+ *   never downloading a raw `.apk` file.
+ * - Inside an outdated native Android shell: shows a 1-tap in-place "Update App" prompt.
  */
 export function InstallBanner() {
-  const { canInstall, promptInstall, dismiss } = useInstallPrompt();
+  const {
+    canInstall,
+    updateAvailable,
+    promptInstall,
+    triggerUpdate,
+    dismiss,
+    dismissUpdate,
+  } = useInstallPrompt();
+
+  const visible = updateAvailable || canInstall;
 
   return (
     <AnimatePresence>
-      {canInstall && (
+      {visible && (
         <motion.div
           initial={{ opacity: 0, y: 12, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -19,7 +31,7 @@ export function InstallBanner() {
           data-floating-ui
           data-install-banner
           role="region"
-          aria-label="Install app"
+          aria-label={updateAvailable ? 'App update available' : 'Install app'}
           className="fixed inset-x-3 z-[200] sm:inset-x-auto sm:left-4 sm:max-w-sm"
           style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))' }}
         >
@@ -31,24 +43,26 @@ export function InstallBanner() {
             />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-navy-900 dark:text-ink-100 leading-tight">
-                Install ALLROUNDER HELPER
+                {updateAvailable ? 'Update ALLROUNDER HELPER' : 'Install ALLROUNDER HELPER'}
               </p>
               <p className="text-[11px] text-navy-500 dark:text-ink-400 mt-0.5 leading-snug">
-                Open PDFs ad-free &amp; study offline like a native app.
+                {updateAvailable
+                  ? 'A newer app version is ready. Tap to update without losing data.'
+                  : 'Install as an app for ad-free fullscreen PDFs & instant daily study.'}
               </p>
             </div>
             <button
               type="button"
-              onClick={promptInstall}
+              onClick={updateAvailable ? triggerUpdate : promptInstall}
               className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-br from-[#2699ff] to-[#0878ed] text-white text-xs font-semibold px-3.5 py-2 shadow-[0_6px_16px_rgba(8,120,237,0.35)] hover:brightness-110 active:scale-95 transition-all"
             >
-              <Download size={13} />
-              Install App
+              {updateAvailable ? <RefreshCw size={13} /> : <Download size={13} />}
+              {updateAvailable ? 'Update App' : 'Install App'}
             </button>
             <button
               type="button"
-              onClick={dismiss}
-              aria-label="Dismiss install prompt for this session"
+              onClick={updateAvailable ? dismissUpdate : dismiss}
+              aria-label={updateAvailable ? 'Dismiss update prompt' : 'Dismiss install prompt for this session'}
               className="shrink-0 rounded-lg p-1 text-navy-400 hover:text-navy-600 dark:text-ink-500 dark:hover:text-ink-300 transition-colors"
             >
               <X size={15} />

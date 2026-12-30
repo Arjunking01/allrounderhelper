@@ -1,45 +1,102 @@
 package app.vercel.allrounderhelper
 
 import android.annotation.SuppressLint
+import android.app.DownloadManager
+import android.content.ContentValues
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.util.Base64
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.ServiceWorkerClientCompat
+import androidx.webkit.ServiceWorkerControllerCompat
+import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.net.URLEncoder
 
 /**
- * Lightweight native Android shell for ALLROUNDER HELPER.
+ * Production-hardened live-updating native Android shell for ALLROUNDER HELPER.
  *
- * Registers ACTION_VIEW + ACTION_SEND for `application/pdf` so Android lists
- * ALLROUNDER HELPER directly next to Adobe Acrobat when tapping a PDF in WhatsApp.
- * Streams the WhatsApp `content://` PDF directly into the web app's zero-chrome
- * PDF Reader via a same-origin in-memory interceptor (`/__native_pdf__`), with
- * zero uploads and zero base64 overhead.
+ * - Always loads live https://allrounderhelper.vercel.app so every Vercel deploy
+ *   updates the app automatically (zero APK reinstall needed).
+ * - Appends `AllrounderHelperAndroid/<versionName> (vc:<versionCode>)` to the
+ *   User-Agent so the web app hides install banners inside the APK and can notify
+ *   users if a newer native APK is available.
+ * - Registers ACTION_VIEW + ACTION_SEND for `application/pdf` so Android lists
+ *   ALLROUNDER HELPER directly next to Adobe Acrobat from WhatsApp, Files, and Gmail.
+ * - Streams incoming `content://` PDFs via private app cache (`incoming.pdf`) through
+ *   a same-origin interceptor (`/__native_pdf__`) hooked into BOTH WebViewClient and
+ *   ServiceWorkerControllerCompat, then cleans up temp cache on exit.
+ * - Bridges `blob:` / `data:` / `https:` downloads directly into Android Downloads
+ *   so Passport Photo, Merge PDF, Compress PDF, and CGPA exports save cleanly.
+ * - Shows a branded dark offline retry screen instead of raw WebView error pages.
+ * - Applies Android 15 (targetSdk 35) safe system-bar + keyboard insets.
  */
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private const val BASE_URL = "https://allrounderhelper.vercel.app"
+        private const val HOST = "allrounderhelper.vercel.app"
+        private const val BASE_URL = "https://$HOST"
         private const val NATIVE_PDF_PATH = "/__native_pdf__"
+        private const val CACHE_PDF_FILENAME = "incoming.pdf"
+
+        private val BLOB_DOWNLOAD_HOOK_JS = """
+            (function() {
+              if (window.__arDownloadHooked) return;
+              window.__arDownloadHooked = true;
+              document.addEventListener('click', function(ev) {
+                var a = ev.target && ev.target.closest ? ev.target.closest('a[download]') : null;
+                if (!a || !a.href) return;
+                var href = a.href;
+                if (href.indexOf('blob:') === 0 || href.indexOf('data:') === 0) {
+                  ev.preventDefault();
+                  var filename = a.getAttribute('download') || 'allrounder-download';
+                  fetch(href).then(function(r) { return r.blob(); }).then(function(blob) {
+                    var reader = new FileReader();
+                    reader.onloadend = function() {
+                      if (window.AndroidDownloadBridge && typeof reader.result === 'string') {
+                        window.AndroidDownloadBridge.saveDataUrl(reader.result, filename, blob.type || 'application/octet-stream');
+                      }
+                    };
+                    reader.readAsDataURL(blob);
+                  }).catch(function() {});
+                }
+              }, true);
+            })();
+        """.trimIndent()
     }
 
     private lateinit var webView: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
     @Volatile
-    private var pendingPdfBytes: ByteArray? = null
+    private var pendingPdfFile: File? = null
 
     @Volatile
     private var pendingPdfName: String = "document.pdf"
@@ -54,51 +111,238 @@ class MainActivity : AppCompatActivity() {
         callback.onReceiveValue(uris)
     }
 
+    private inner class AndroidDownloadBridge {
+        @JavascriptInterface
+        fun saveDataUrl(dataUrl: String, rawFilename: String, mimeType: String) {
+            try {
+                val commaIdx = dataUrl.indexOf(',')
+                if (commaIdx < 0) return
+                val base64Data = dataUrl.substring(commaIdx + 1)
+                val bytes = Base64.decode(base64Data, Base64.DEFAULT)
+                val safeName = rawFilename
+                    .replace(Regex("[^a-zA-Z0-9._\\- ]"), "_")
+                    .ifBlank { "allrounder-file" }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+                        put(MediaStore.Downloads.MIME_TYPE, mimeType.ifBlank { "application/octet-stream" })
+                        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                        put(MediaStore.Downloads.IS_PENDING, 1)
+                    }
+                    val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
+                    contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                    values.clear()
+                    values.put(MediaStore.Downloads.IS_PENDING, 0)
+                    contentResolver.update(uri, values, null, null)
+                } else {
+                    @Suppress("DEPRECATION")
+                    val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                    if (!dir.exists()) dir.mkdirs()
+                    File(dir, safeName).writeBytes(bytes)
+                }
+
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "Saved $safeName to Downloads", Toast.LENGTH_SHORT).show()
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "Could not save file to Downloads", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun interceptNativePdf(request: WebResourceRequest?): WebResourceResponse? {
+        val uri = request?.url ?: return null
+        if (uri.host != HOST || uri.path != NATIVE_PDF_PATH) return null
+
+        val file = pendingPdfFile
+        if (file == null || !file.exists()) {
+            return WebResourceResponse(
+                "text/plain",
+                "utf-8",
+                404,
+                "Not Found",
+                mapOf("Cache-Control" to "no-store"),
+                ByteArrayInputStream(ByteArray(0))
+            )
+        }
+
+        val encodedName = URLEncoder.encode(pendingPdfName, "UTF-8").replace("+", "%20")
+        val headers = mapOf(
+            "X-Native-Filename" to encodedName,
+            "Cache-Control" to "no-store"
+        )
+        return try {
+            WebResourceResponse(
+                "application/pdf",
+                null,
+                200,
+                "OK",
+                headers,
+                FileInputStream(file)
+            )
+        } catch (_: Exception) {
+            WebResourceResponse(
+                "text/plain",
+                "utf-8",
+                500,
+                "Read Error",
+                mapOf("Cache-Control" to "no-store"),
+                ByteArrayInputStream(ByteArray(0))
+            )
+        }
+    }
+
+    private fun showBrandedOfflinePage(failedUrl: String) {
+        val safeUrl = failedUrl.replace("\"", "")
+        val html = """
+            <!doctype html>
+            <html>
+            <head>
+              <meta name="viewport" content="width=device-width,initial-scale=1">
+              <style>
+                body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0e1a;color:#f5f6fa;font-family:system-ui,-apple-system,sans-serif;padding:24px;box-sizing:border-box}
+                .card{max-width:340px;width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:24px;text-align:center}
+                h2{margin:0 0 8px;font-size:18px}
+                p{margin:0 0 18px;font-size:13px;color:#9aa3b8;line-height:1.5}
+                button{background:linear-gradient(135deg,#2699ff,#0878ed);color:#fff;border:0;border-radius:12px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer}
+              </style>
+            </head>
+            <body>
+              <div class="card">
+                <h2>You're offline</h2>
+                <p>Reconnect to the internet to load ALLROUNDER HELPER. Once loaded, your cached tools and recent PDFs work offline.</p>
+                <button onclick="window.location.href='$safeUrl'">Try again</button>
+              </div>
+            </body>
+            </html>
+        """.trimIndent()
+        webView.loadDataWithBaseURL(BASE_URL, html, "text/html", "utf-8", null)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Safe edge-to-edge handling for Android 15 (targetSdk 35) + older Android versions.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = Color.parseColor("#0a0e1a")
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = Color.parseColor("#0a0e1a")
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+
+        CookieManager.getInstance().setAcceptCookie(true)
+
         webView = WebView(this)
+        webView.setBackgroundColor(Color.parseColor("#0a0e1a"))
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
         setContentView(webView)
 
         val settings = webView.settings
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.databaseEnabled = true
+        settings.cacheMode = WebSettings.LOAD_DEFAULT
         settings.allowFileAccess = false
+        settings.allowContentAccess = true
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         settings.mediaPlaybackRequiresUserGesture = false
+        settings.userAgentString =
+            "${settings.userAgentString} AllrounderHelperAndroid/${BuildConfig.VERSION_NAME} (vc:${BuildConfig.VERSION_CODE})"
+
+        webView.addJavascriptInterface(AndroidDownloadBridge(), "AndroidDownloadBridge")
+
+        webView.setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
+            if (url.startsWith("http://") || url.startsWith("https://")) {
+                try {
+                    val filename = URLUtil.guessFileName(url, contentDisposition, mimetype)
+                    val request = DownloadManager.Request(Uri.parse(url)).apply {
+                        setMimeType(mimetype)
+                        addRequestHeader("User-Agent", userAgent)
+                        setTitle(filename)
+                        setDescription("Downloading $filename")
+                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
+                    }
+                    val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                    dm.enqueue(request)
+                    Toast.makeText(this, "Downloading $filename...", Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    } catch (_: Exception) {
+                        // ignore
+                    }
+                }
+            }
+        }
+
+        // Hook ServiceWorkerClientCompat so /__native_pdf__ still resolves after PWA SW activates.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE)) {
+            ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(
+                object : ServiceWorkerClientCompat() {
+                    override fun shouldInterceptRequest(
+                        request: WebResourceRequest
+                    ): WebResourceResponse? {
+                        return interceptNativePdf(request)
+                    }
+                }
+            )
+        }
 
         webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): Boolean {
+                val uri = request?.url ?: return false
+                val scheme = uri.scheme?.lowercase() ?: return false
+                if ((scheme == "http" || scheme == "https") && uri.host == HOST) {
+                    return false
+                }
+                return try {
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    true
+                } catch (_: Exception) {
+                    true
+                }
+            }
+
             override fun shouldInterceptRequest(
                 view: WebView?,
                 request: WebResourceRequest?
             ): WebResourceResponse? {
-                val uri = request?.url ?: return null
-                if (uri.host == "allrounderhelper.vercel.app" && uri.path == NATIVE_PDF_PATH) {
-                    val bytes = pendingPdfBytes ?: return WebResourceResponse(
-                        "text/plain",
-                        "utf-8",
-                        404,
-                        "Not Found",
-                        emptyMap(),
-                        ByteArrayInputStream(ByteArray(0))
-                    )
-                    val encodedName = URLEncoder.encode(pendingPdfName, "UTF-8").replace("+", "%20")
-                    val headers = mapOf(
-                        "X-Native-Filename" to encodedName,
-                        "Cache-Control" to "no-store"
-                    )
-                    return WebResourceResponse(
-                        "application/pdf",
-                        null,
-                        200,
-                        "OK",
-                        headers,
-                        ByteArrayInputStream(bytes)
-                    )
+                return interceptNativePdf(request) ?: super.shouldInterceptRequest(view, request)
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                if (url != null && url.startsWith(BASE_URL)) {
+                    view?.evaluateJavascript(BLOB_DOWNLOAD_HOOK_JS, null)
                 }
-                return super.shouldInterceptRequest(view, request)
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame == true) {
+                    showBrandedOfflinePage(request.url?.toString() ?: BASE_URL)
+                }
             }
         }
 
@@ -132,6 +376,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        CookieManager.getInstance().flush()
+    }
+
+    override fun onDestroy() {
+        try {
+            File(cacheDir, CACHE_PDF_FILENAME).delete()
+        } catch (_: Exception) {
+            // ignore
+        }
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -154,9 +412,14 @@ class MainActivity : AppCompatActivity() {
         if (pdfUri == null) return false
 
         return try {
-            val bytes = contentResolver.openInputStream(pdfUri)?.use { it.readBytes() } ?: return false
+            val outFile = File(cacheDir, CACHE_PDF_FILENAME)
+            contentResolver.openInputStream(pdfUri)?.use { input ->
+                FileOutputStream(outFile).use { output ->
+                    input.copyTo(output)
+                }
+            } ?: return false
             val displayName = resolveDisplayName(pdfUri)
-            pendingPdfBytes = bytes
+            pendingPdfFile = outFile
             pendingPdfName = displayName
             val ts = System.currentTimeMillis()
             webView.loadUrl("$BASE_URL/document-tools/pdf-reader?native=1&ts=$ts")

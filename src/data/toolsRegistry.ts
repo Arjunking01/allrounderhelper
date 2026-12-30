@@ -36,9 +36,9 @@ export const academicTools: ToolMeta[] = [
   },
   {
     slug: 'attendance-calculator',
-    name: 'Attendance Calculator',
+    name: 'Attendance Tracker & Calculator',
     shortName: 'Attendance',
-    tagline: 'Track your attendance percentage and safe skip count.',
+    tagline: 'Daily class tracker, live %, and skip/attend margins.',
     description: 'Calculate your current attendance percentage, how many classes you can safely miss, and how many you need to attend to hit your target.',
     icon: CalendarCheck,
     category: 'academic',

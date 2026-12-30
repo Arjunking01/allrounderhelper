@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Target, Plus, Trash2 } from 'lucide-react';
 import { ProductivityToolLayout } from '@/components/ProductivityToolLayout';
+import { FlameCharacter } from '@/components/FlameCharacter';
 import { Card, SoftCard } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -55,7 +56,7 @@ export default function GoalTrackerPage() {
   const [goals, setGoals] = useLocalStorage<Goal[]>('ar-goals', []);
   const [tab, setTab] = useState<GoalType | 'all'>('all');
   const [draft, setDraft] = useState(emptyDraft());
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(() => goals.length === 0);
 
   const filtered = useMemo(() => (tab === 'all' ? goals : goals.filter((g) => g.type === tab)), [goals, tab]);
 
@@ -102,6 +103,26 @@ article={article}
           ))}
         </div>
 
+        <div className="mb-5 flex items-center gap-3 rounded-2xl border border-orange-400/20 bg-gradient-to-r from-orange-500/[0.08] via-amber-400/[0.04] to-[#168cff]/[0.06] px-3.5 py-2.5">
+          <FlameCharacter
+            mood={goals.length > 0 && goals.every((g) => g.completed) ? 'celebrate' : goals.length > 0 ? 'focus' : 'nudge'}
+            interactive className="h-20 w-20 sm:h-24 sm:w-24 shrink-0"
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-navy-900 dark:text-white">
+              {goals.length === 0
+                ? 'Flame Goal Coach'
+                : `${goals.filter((g) => g.completed).length}/${goals.length} goals reached`}
+            </p>
+            <p className="text-xs text-navy-600 dark:text-[#b7bfd3] leading-snug">
+              {goals.length === 0
+                ? 'Set one clear target for this week and drag the progress slider as you move.'
+                : goals.every((g) => g.completed)
+                  ? 'Every goal hit — time to celebrate and set your next milestone!'
+                  : 'Small daily progress compounds fast. Slide any goal forward today.'}
+            </p>
+          </div>
+        </div>
         {formOpen && (
           <SoftCard className="mb-5">
             <div className="grid sm:grid-cols-2 gap-3">
@@ -150,8 +171,8 @@ article={article}
                       {goal.deadline && <span className="text-[11px] text-navy-500 dark:text-ink-500">Due {new Date(goal.deadline).toLocaleDateString()}</span>}
                     </div>
                   </div>
-                  <button onClick={() => removeGoal(goal.id)} aria-label="Remove goal" className="text-navy-400 hover:text-red-500 shrink-0">
-                    <Trash2 size={14} />
+                  <button type="button" onClick={() => removeGoal(goal.id)} aria-label="Remove goal" className="flex h-9 w-9 -mr-1.5 -mt-1 items-center justify-center rounded-lg text-navy-400 hover:bg-red-500/10 hover:text-red-500 shrink-0 transition-colors">
+                    <Trash2 size={15} />
                   </button>
                 </div>
                 <input type="range" min={0} max={100} value={goal.progress} onChange={(e) => updateProgress(goal.id, Number(e.target.value))} className="w-full accent-electric-500" />

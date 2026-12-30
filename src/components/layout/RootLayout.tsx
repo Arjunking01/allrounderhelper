@@ -5,11 +5,13 @@ import { Footer } from './Footer';
 import { OnboardingTour } from '@/components/OnboardingTour';
 import { FloatingAiButton } from '@/components/FloatingAiButton';
 import { InstallBanner } from '@/components/InstallBanner';
+import { PwaUpdateToast } from '@/components/PwaUpdateToast';
 import { FloatingBottomNav } from './FloatingBottomNav';
 import { HubSwitcher } from './HubSwitcher';
 import { NotificationOptInCard } from '@/components/NotificationOptInCard';
 import { usePwaReminderScheduler } from '@/hooks/usePwaReminderScheduler';
 import { hasPendingLaunchedPdf, subscribeLaunchedPdf } from '@/features/document/logic/pdfLibraryDb';
+import { markSubjectById } from '@/features/academic/logic/attendanceTrackerStore';
 
 export function RootLayout() {
   const location = useLocation();
@@ -41,13 +43,55 @@ export function RootLayout() {
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
     function handleSwMessage(event: MessageEvent) {
-      const data = event.data as { type?: string; url?: string } | null;
+      const data = event.data as {
+        type?: string;
+        url?: string;
+        subjectId?: string;
+        status?: 'present' | 'absent';
+      } | null;
       if (data?.type === 'AR_NOTIFICATION_NAVIGATE' && typeof data.url === 'string' && data.url.startsWith('/')) {
         navigate(data.url);
+        return;
+      }
+      if (
+        data?.type === 'AR_ATTENDANCE_QUICK_MARK' &&
+        typeof data.subjectId === 'string' &&
+        (data.status === 'present' || data.status === 'absent')
+      ) {
+        markSubjectById(data.subjectId, data.status);
       }
     }
+
+    async function drainPendingAttendanceMarks() {
+      if (typeof caches === 'undefined') return;
+      try {
+        const cache = await caches.open('ar-pending-attendance-marks-v1');
+        const res = await cache.match('/_pending_attendance_marks');
+        if (!res) return;
+        const items = (await res.json()) as Array<{ subjectId?: string; status?: 'present' | 'absent' }>;
+        await cache.delete('/_pending_attendance_marks');
+        if (Array.isArray(items)) {
+          for (const item of items) {
+            if (item?.subjectId && (item.status === 'present' || item.status === 'absent')) {
+              markSubjectById(item.subjectId, item.status);
+            }
+          }
+        }
+      } catch {
+        // Non-fatal.
+      }
+    }
+
+    void drainPendingAttendanceMarks();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') void drainPendingAttendanceMarks();
+    };
+    document.addEventListener('visibilitychange', onVis);
     navigator.serviceWorker.addEventListener('message', handleSwMessage);
-    return () => navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+    };
   }, [navigate]);
 
   return (
@@ -59,13 +103,14 @@ export function RootLayout() {
         Skip to main content
       </a>
       <Header />
-      <div id="main-content" ref={mainRef} tabIndex={-1} className={`flex-1 outline-none ${isAiChatRoute ? '' : 'pb-24'}`}>
+      <div id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
         <HubSwitcher />
         <Outlet />
       </div>
       {!isAiChatRoute && <Footer />}
       <OnboardingTour />
       <FloatingAiButton />
+      <PwaUpdateToast />
       <InstallBanner />
       <NotificationOptInCard />
       <FloatingBottomNav />

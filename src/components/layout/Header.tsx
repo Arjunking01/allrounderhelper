@@ -1,10 +1,12 @@
 import { Link, NavLink } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Download, Search } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Logo } from '@/components/ui/Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
+import { ActiveFocusPill } from '@/components/ActiveFocusPill';
 import { useCommandPaletteStore } from '@/lib/store/commandPalette';
+import { useInstallPrompt } from '@/hooks/useInstallPrompt';
 import { clsx } from '@/lib/utils/clsx';
 
 const DESKTOP_LINKS = [
@@ -23,6 +25,7 @@ const DESKTOP_LINKS = [
  */
 export function Header() {
   const openCommandPalette = useCommandPaletteStore((s) => s.open);
+  const { canInstall, promptInstall } = useInstallPrompt();
 
   return (
     <header className="sticky top-0 z-50 border-b border-navy-200/60 bg-white/70 backdrop-blur-xl dark:border-white/8 dark:bg-[#050608]/75">
@@ -66,7 +69,19 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ActiveFocusPill />
           <OfflineIndicator />
+          {canInstall && (
+            <button
+              type="button"
+              onClick={promptInstall}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-br from-[#2699ff] to-[#0878ed] px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-[0_4px_14px_rgba(8,120,237,0.35)] hover:brightness-110 active:scale-95 transition-all"
+              aria-label="Install ALLROUNDER HELPER app"
+            >
+              <Download size={12} />
+              <span className="hidden min-[400px]:inline">Install</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={openCommandPalette}
@@ -82,7 +97,7 @@ export function Header() {
           <button
             type="button"
             onClick={openCommandPalette}
-            className="sm:hidden flex h-8 w-8 items-center justify-center rounded-full border border-navy-200/80 bg-white/60 text-navy-600 dark:border-white/12 dark:bg-white/6 dark:text-[#b7bfd3]"
+            className="sm:hidden flex h-9 w-9 items-center justify-center rounded-full border border-navy-200/80 bg-white/60 text-navy-600 dark:border-white/12 dark:bg-white/6 dark:text-[#b7bfd3]"
             aria-label="Open search"
           >
             <Search size={15} />

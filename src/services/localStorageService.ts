@@ -26,14 +26,22 @@ export const localStorageService = {
   },
 
   remove(key: string) {
-    window.localStorage.removeItem(key);
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // ignore restricted storage contexts
+    }
   },
 
   allAppKeys(): string[] {
-    return Object.keys(window.localStorage).filter((k) => k.startsWith(APP_PREFIX));
+    try {
+      return Object.keys(window.localStorage).filter((k) => k.startsWith(APP_PREFIX));
+    } catch {
+      return [];
+    }
   },
 
   clearAll() {
-    this.allAppKeys().forEach((k) => window.localStorage.removeItem(k));
+    this.allAppKeys().forEach((k) => this.remove(k));
   },
 };

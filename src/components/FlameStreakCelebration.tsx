@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Flame, Trophy, Volume2, VolumeX, X } from 'lucide-react';
-import aiAvatar from '@/assets/ai-character/allrounder-ai-avatar.png';
+import flameCelebrateStatic from '@/assets/ai-character/flame-celebrate.png';
+import flameCelebrateAnim from '@/assets/ai-character/flame-celebrate.webp';
 import { getDailyQuote, getStreakFlameTier } from '@/data/flameCompanionData';
 import { useMascotVoice } from '@/hooks/useMascotVoice';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -20,8 +21,8 @@ interface Props {
 
 /**
  * Interactive Flame Level-Up celebration shown when a student checks off today's habit.
- * Flame's aura, scale, and rising ember sparks intensify as the streak tier climbs
- * (Spark -> Blaze -> Inferno -> Supernova). Starts muted by default with 1-tap unmute.
+ * Uses the cheering Flame animation (`flame-celebrate.webp`) with rising ember sparks
+ * as the streak tier climbs (Spark -> Blaze -> Inferno -> Supernova).
  */
 export function FlameStreakCelebration({ data, onClose }: Props) {
   const reduceMotion = useReducedMotion();
@@ -92,8 +93,8 @@ export function FlameStreakCelebration({ data, onClose }: Props) {
               )}
             </div>
 
-            {/* Animated growing Flame character + rising ember sparks */}
-            <div className="relative mx-auto my-3 flex h-40 w-40 items-center justify-center">
+            {/* Animated cheering Flame character + rising ember sparks */}
+            <div className="relative mx-auto my-3 flex h-48 w-48 items-center justify-center">
               <motion.div
                 aria-hidden="true"
                 animate={
@@ -126,16 +127,13 @@ export function FlameStreakCelebration({ data, onClose }: Props) {
                   );
                 })}
               <motion.img
-                src={aiAvatar}
-                alt="Growing Flame mascot"
-                initial={reduceMotion ? undefined : { scale: 0.75 }}
-                animate={
-                  reduceMotion
-                    ? { scale: 1 }
-                    : { scale: [tier.scale * 0.94, tier.scale, tier.scale * 0.96], y: [0, -6, 0] }
-                }
-                transition={reduceMotion ? undefined : { duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
-                className="relative z-10 h-28 w-28 object-contain drop-shadow-[0_12px_28px_rgba(255,132,0,0.55)]"
+                src={reduceMotion ? flameCelebrateStatic : flameCelebrateAnim}
+                onError={(e) => { e.currentTarget.src = flameCelebrateStatic; }}
+                alt="Cheering Flame mascot"
+                initial={reduceMotion ? undefined : { scale: 0.78 }}
+                animate={{ scale: reduceMotion ? 1 : tier.scale }}
+                transition={{ duration: 0.35, ease: 'easeOut' }}
+                className="relative z-10 h-44 w-44 object-contain drop-shadow-[0_12px_28px_rgba(255,132,0,0.55)]"
               />
             </div>
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -7,12 +7,15 @@ import {
   BookOpen,
   Calculator,
   CalendarClock,
+  ChevronLeft,
+  ChevronRight,
   Camera,
   ClipboardList,
   FileText,
   Flame,
   GraduationCap,
   History,
+  LayoutDashboard,
   ListTodo,
   Palette,
   Search,
@@ -22,7 +25,11 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import aiAvatar from '@/assets/ai-character/allrounder-ai-avatar.png';
+import { FlameCharacter, type FlameMood } from '@/components/FlameCharacter';
+import { HomeAttendanceCard } from '@/components/HomeAttendanceCard';
+import { getOverallAttendance, useAttendanceTracker } from '@/features/academic/logic/attendanceTrackerStore';
+import { MagneticWrapper } from '@/components/ui/MagneticWrapper';
+import { TextScramble } from '@/components/ui/TextScramble';
 import { WelcomeBackCard } from '@/components/WelcomeBackCard';
 import { Seo, SITE_NAME } from '@/components/Seo';
 import { FirstVisitWelcomeCard } from '@/components/FirstVisitWelcomeCard';
@@ -32,10 +39,10 @@ import { useProductivityInsights } from '@/hooks/useProductivityInsights';
 import { usePreferencesStore } from '@/lib/store/preferences';
 import { useCommandPaletteStore } from '@/lib/store/commandPalette';
 import { useMascotVoice } from '@/hooks/useMascotVoice';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { faqJsonLd } from '@/components/ToolArticle';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { getDailyQuote, getSmartStudyTip } from '@/data/flameCompanionData';
+import { getAllSearchableItems, type SearchableItem } from '@/data/allToolsRegistry';
 import type { CountdownExam } from '@/features/productivity/logic/examCountdownTypes';
 import { daysRemaining } from '@/features/productivity/logic/examCountdownTypes';
 import type { Assignment } from '@/features/productivity/logic/assignmentTypes';
@@ -102,6 +109,18 @@ const WORKSPACES = [
   },
 ];
 
+type ExploreCategory = 'All' | Exclude<SearchableItem['section'], 'Pages'>;
+
+const EXPLORE_CATEGORIES: { id: ExploreCategory; label: string }[] = [
+  { id: 'All', label: 'All' },
+  { id: 'Document Tools', label: 'PDF & Docs' },
+  { id: 'Academic Tools', label: 'Academic' },
+  { id: 'Productivity', label: 'Productivity' },
+  { id: 'Creator Tools', label: 'Creator' },
+];
+
+const QUICK_ACCESS_PATHS = new Set(QUICK_ACCESS.map((item) => item.href));
+
 const WORKFLOW_PILLS = [
   { label: 'Exam countdown', href: '/productivity/exam-countdown' },
   { label: 'Habit streak', href: '/productivity/habit-tracker' },
@@ -135,15 +154,47 @@ function getTimeGreeting(): string {
 export default function HomePage() {
   const displayName = usePreferencesStore((s) => s.displayName);
   const openCommandPalette = useCommandPaletteStore((s) => s.open);
-  const reduceMotion = useReducedMotion();
   const { speak, stop, status: voiceStatus, supported: voiceSupported } = useMascotVoice();
   const [speakingQuote, setSpeakingQuote] = useState(false);
+  const [exploreCategory, setExploreCategory] = useState<ExploreCategory>('All');
+  const exploreScrollRef = useRef<HTMLDivElement>(null);
+
+  const allExploreTools = useMemo(
+    () =>
+      getAllSearchableItems().filter(
+        (item) => item.section !== 'Pages' && !QUICK_ACCESS_PATHS.has(item.path)
+      ),
+    []
+  );
+
+  const filteredExploreTools = useMemo(
+    () =>
+      exploreCategory === 'All'
+        ? allExploreTools
+        : allExploreTools.filter((item) => item.section === exploreCategory),
+    [allExploreTools, exploreCategory]
+  );
+
+  function handleSelectExploreCategory(category: ExploreCategory) {
+    setExploreCategory(category);
+    if (exploreScrollRef.current) {
+      exploreScrollRef.current.scrollLeft = 0;
+    }
+  }
+
+  function stepExploreScroll(delta: number) {
+    if (exploreScrollRef.current) {
+      exploreScrollRef.current.scrollLeft += delta;
+    }
+  }
 
   const [recentTools] = useRecentToolsStore();
   const insights = useProductivityInsights();
   const [exams] = useLocalStorage<CountdownExam[]>('ar-exam-countdowns', []);
   const [assignments] = useLocalStorage<Assignment[]>('ar-assignments', []);
   const [goals] = useLocalStorage<Array<{ id: string; title: string; progress?: number; completed?: boolean }>>('ar-goals', []);
+  const { state: attendanceState } = useAttendanceTracker();
+  const attendanceOverall = useMemo(() => getOverallAttendance(attendanceState.subjects, attendanceState.targetPercent), [attendanceState.subjects, attendanceState.targetPercent]);
 
   const nextExam = exams
     .map((e) => ({ ...e, days: daysRemaining(e.date) }))
@@ -152,9 +203,20 @@ export default function HomePage() {
 
   const pendingAssignments = assignments.filter((a) => a.status !== 'submitted').length;
   const activeGoal = goals.find((g) => !g.completed && (g.progress ?? 0) < 100);
-  const hasLivePulse = Boolean(nextExam) || Boolean(activeGoal) || pendingAssignments > 0 || insights.streak > 0;
+  const hasLivePulse = Boolean(nextExam) || Boolean(activeGoal) || pendingAssignments > 0 || insights.streak > 0 || attendanceOverall.shortageCount > 0;
 
   const dailyQuote = getDailyQuote();
+  const heroFlameMood: FlameMood =
+    nextExam && nextExam.days <= 7
+      ? 'focus'
+      : insights.streak >= 3
+        ? 'celebrate'
+        : pendingAssignments > 0 && insights.streak === 0
+          ? 'streak-risk'
+          : nextExam && nextExam.days <= 14
+            ? 'study'
+            : 'nudge';
+  const dailyXp = Math.min(100, insights.streak * 15 + recentTools.slice(0, 5).length * 10 + (activeGoal ? 10 : 0));
   const smartTip = getSmartStudyTip({
     nextExamName: nextExam?.name,
     nextExamDays: nextExam?.days,
@@ -224,35 +286,47 @@ export default function HomePage() {
             aria-hidden="true"
             className="pointer-events-none absolute -top-20 -right-12 h-64 w-64 rounded-full bg-gradient-to-br from-orange-500/20 via-[#168cff]/20 to-transparent blur-3xl"
           />
-          <Link
-            to="/ai-assistant"
-            aria-label="Open ALLROUNDER AI Assistant"
-            className="group absolute right-2 bottom-2 sm:right-5 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 z-10 flex items-center justify-center transition-transform duration-300 hover:scale-105 active:scale-95"
-          >
-            <motion.img
-              src={aiAvatar}
-              alt="ALLROUNDER AI companion"
-              animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
-              transition={reduceMotion ? undefined : { duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-              className="h-28 w-28 sm:h-40 sm:w-40 object-contain drop-shadow-[0_10px_28px_rgba(255,138,0,0.45)] select-none"
-            />
-          </Link>
-          <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-navy-500 dark:text-[#98a6c8]">
-            YOUR STUDY SPACE
-          </p>
-          <h2 className="mt-1 font-sans text-[22px] font-semibold tracking-[-0.025em] text-navy-900 dark:text-white sm:text-[27px] pr-24 sm:pr-44">
-            {displayName ? `Welcome back, ${displayName}.` : 'Open. Focus. Ace it.'}
-          </h2>
-          <p className="mt-1.5 max-w-[460px] pr-28 sm:pr-44 text-[13px] sm:text-sm leading-relaxed text-navy-600 dark:text-[#b7bfd3]">
-            Read PDFs edge-to-edge without ads, summarize chapters with AI, and keep your exam momentum high from one calm workspace.
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-6">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-navy-500 dark:text-[#98a6c8]">
+                <TextScramble text="YOUR STUDY SPACE" />
+              </p>
+              <h2 className="mt-1 font-sans text-[22px] font-semibold tracking-[-0.025em] text-navy-900 dark:text-white sm:text-[28px] leading-tight">
+                {displayName ? `Welcome back, ${displayName.trim().replace(/[.!?]+$/, '')}.` : 'Open. Focus. Ace it.'}
+              </h2>
+              <p className="mt-1.5 max-w-[480px] text-[13px] sm:text-sm leading-relaxed text-navy-600 dark:text-[#b7bfd3]">
+                Read PDFs edge-to-edge without ads, summarize chapters with AI, and keep your exam momentum high from one calm workspace.
+              </p>
+            </div>
             <Link
-              to="/document-tools/pdf-reader"
-              className="inline-flex items-center gap-2 rounded-[14px] bg-gradient-to-br from-[#2699ff] to-[#0878ed] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_7px_20px_rgba(8,120,237,0.32)] transition-all hover:brightness-110 active:scale-[0.98]"
+              to="/ai-assistant"
+              aria-label="Open ALLROUNDER AI Assistant"
+              className="group shrink-0 flex items-center justify-center -mr-1 sm:mr-1"
             >
-              <BookOpen size={15} />
-              Open PDF Reader
+              <FlameCharacter
+                mood={heroFlameMood}
+                interactive
+                alt="ALLROUNDER AI companion"
+                className="h-36 w-36 min-[400px]:h-40 min-[400px]:w-40 sm:h-52 sm:w-52 md:h-56 md:w-56"
+              />
+            </Link>
+          </div>
+          <div className="relative z-10 mt-4 flex flex-wrap items-center gap-2">
+            <MagneticWrapper>
+              <Link
+                to="/document-tools/pdf-reader"
+                className="inline-flex items-center gap-2 rounded-[14px] bg-gradient-to-br from-[#2699ff] to-[#0878ed] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_7px_20px_rgba(8,120,237,0.32)] transition-all hover:brightness-110 active:scale-[0.98]"
+              >
+                <BookOpen size={15} />
+                Open PDF Reader
+              </Link>
+            </MagneticWrapper>
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center gap-1.5 rounded-[14px] border border-navy-200/80 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-navy-800 backdrop-blur-md transition-colors hover:border-[#168cff]/50 dark:border-white/15 dark:bg-white/8 dark:text-white/90 dark:hover:bg-white/14"
+            >
+              <LayoutDashboard size={14} className="text-[#168cff]" />
+              Dashboard
             </Link>
             <Link
               to="/ai-assistant"
@@ -268,6 +342,17 @@ export default function HomePage() {
         {/* Live Study Pulse pills */}
         {hasLivePulse && (
           <div className="mt-3.5 flex flex-wrap gap-2">
+            {attendanceOverall.shortageCount > 0 && (
+              <Link
+                to="/academic-tools/attendance-calculator"
+                className="glass-card-premium inline-flex items-center gap-2 rounded-full border-rose-500/35 px-3.5 py-1.5 text-xs text-rose-700 hover:border-rose-500/60 dark:text-rose-300"
+              >
+                <span className="h-2 w-2 rounded-full bg-rose-500" aria-hidden="true" />
+                <span>
+                  <strong>{attendanceOverall.shortageCount}</strong> {attendanceOverall.shortageCount === 1 ? 'subject' : 'subjects'} below {attendanceState.targetPercent}%
+                </span>
+              </Link>
+            )}
             {nextExam && (
               <Link
                 to="/productivity/exam-countdown"
@@ -313,7 +398,13 @@ export default function HomePage() {
 
         {/* Flame's Daily Study Coach + Quote Card (muted by default, 1-tap unmute) */}
         <section className="mt-4 glass-card-premium rounded-[18px] border border-orange-400/20 px-4 py-3.5">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <FlameCharacter
+              mood={insights.streak >= 3 ? 'celebrate' : 'study'}
+              alt=""
+              interactive
+              className="h-16 w-16 sm:h-20 sm:w-20 shrink-0"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-orange-500 dark:text-orange-400">
@@ -338,6 +429,17 @@ export default function HomePage() {
               <p className="mt-1 text-[11px] italic text-navy-500 dark:text-[#9298a8]">
                 “{dailyQuote}”
               </p>
+              <div className="mt-2.5 flex items-center gap-2">
+                <div className="h-1.5 flex-1 max-w-[180px] overflow-hidden rounded-full bg-navy-200/70 dark:bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-[#168cff] transition-all duration-500"
+                    style={{ width: `${Math.max(8, dailyXp)}%` }}
+                  />
+                </div>
+                <span className="text-[10px] font-semibold text-orange-500 dark:text-orange-400">
+                  {dailyXp}/100 Study XP
+                </span>
+              </div>
             </div>
             <Link
               to={smartTip.ctaHref}
@@ -348,6 +450,9 @@ export default function HomePage() {
             </Link>
           </div>
         </section>
+
+        {/* Everyday College Attendance Tracker (1-tap Present/Absent) */}
+        <HomeAttendanceCard />
 
         {/* Quick Access Grid */}
         <section className="mt-5">
@@ -475,6 +580,86 @@ export default function HomePage() {
         <div className="mt-5">
           <AffiliateRecommendationBar context="home" />
         </div>
+
+        {/* More Tools to Explore — Zero-Animation Horizontal Side-Scroll Rail */}
+        <section className="mt-5">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="font-sans text-[15px] font-semibold tracking-tight text-navy-900 dark:text-[#f5f6fa]">
+              More tools to explore
+            </h3>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-navy-500 dark:text-[#9298a8]">
+                {filteredExploreTools.length} tools · Swipe →
+              </span>
+              <div className="hidden sm:flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => stepExploreScroll(-430)}
+                  aria-label="Scroll tools left"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-navy-200/80 bg-white/80 text-navy-700 hover:border-[#168cff]/50 hover:text-[#0878ed] dark:border-white/12 dark:bg-white/8 dark:text-[#d5d8e2]"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepExploreScroll(430)}
+                  aria-label="Scroll tools right"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-navy-200/80 bg-white/80 text-navy-700 hover:border-[#168cff]/50 hover:text-[#0878ed] dark:border-white/12 dark:bg-white/8 dark:text-[#d5d8e2]"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="mb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar overscroll-x-contain">
+            {EXPLORE_CATEGORIES.map((cat) => {
+              const active = exploreCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleSelectExploreCategory(cat.id)}
+                  className={`shrink-0 rounded-full px-3 py-1 text-[11.5px] font-medium border ${
+                    active
+                      ? 'border-[#168cff]/60 bg-[#0878ed] text-white'
+                      : 'border-navy-200/80 bg-white/75 text-navy-600 hover:border-[#168cff]/45 dark:border-white/12 dark:bg-white/6 dark:text-[#b7bfd3]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            ref={exploreScrollRef}
+            className="grid grid-flow-col grid-rows-2 auto-cols-[185px] sm:auto-cols-[205px] gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar overscroll-x-contain pb-1"
+          >
+            {filteredExploreTools.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.id}
+                  to={item.path}
+                  className="glass-card-premium group flex items-center gap-2.5 rounded-[14px] px-2.5 py-2 sm:px-3 sm:py-2.5 hover:border-[#168cff]/50"
+                >
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#2699ff] to-[#0878ed] text-white shadow-sm">
+                    <Icon size={15} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-sans text-[12px] font-semibold leading-tight truncate text-navy-900 group-hover:text-[#0878ed] dark:text-[#f5f6fa] dark:group-hover:text-[#3ba0ff]">
+                      {item.title}
+                    </h4>
+                    <p className="mt-0.5 text-[10.5px] leading-tight text-navy-500 dark:text-[#9298a8] line-clamp-1">
+                      {item.subtitle}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
       </main>
     </>
   );

@@ -39,11 +39,11 @@ export function inline(text: string): string {
   let withPlaceholders = text
     .replace(/\$\$([^$]+)\$\$/g, (_m, expr) => {
       mathHtml.push(renderMath(expr, true));
-      return `\u0000MATH${mathHtml.length - 1}\u0000`;
+      return `@@ARMATH${mathHtml.length - 1}@@`;
     })
     .replace(/\$([^$\n]+)\$/g, (_m, expr) => {
       mathHtml.push(renderMath(expr, false));
-      return `\u0000MATH${mathHtml.length - 1}\u0000`;
+      return `@@ARMATH${mathHtml.length - 1}@@`;
     });
 
   withPlaceholders = withPlaceholders
@@ -59,7 +59,7 @@ export function inline(text: string): string {
     .replace(/~([^\s~]+)~/g, '<sub>$1</sub>')
     .replace(/\[\^(\w+)\]/g, '<sup><a href="#footnote-$1" class="text-electric-500">[$1]</a></sup>');
 
-  return withPlaceholders.replace(/\u0000MATH(\d+)\u0000/g, (_m, idx) => mathHtml[Number(idx)]);
+  return withPlaceholders.replace(/@@ARMATH(\d+)@@/g, (_m, idx) => mathHtml[Number(idx)]);
 }
 
 function renderTable(lines: string[]): string {

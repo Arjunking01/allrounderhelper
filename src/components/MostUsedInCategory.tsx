@@ -11,8 +11,8 @@ export function MostUsedInCategory({ pathPrefix }: { pathPrefix: string }) {
   if (mostUsed.length === 0) return null;
 
   return (
-    <section className="mb-10">
-      <h2 className="text-sm font-semibold text-navy-500 dark:text-ink-400 mb-3 flex items-center gap-1.5">
+    <section className="mb-4">
+      <h2 className="text-xs font-semibold text-navy-500 dark:text-ink-400 mb-2 flex items-center gap-1.5">
         <Flame size={14} className="text-orange-500" /> Your most used here
       </h2>
       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -20,7 +20,7 @@ export function MostUsedInCategory({ pathPrefix }: { pathPrefix: string }) {
           <Link
             key={t.path}
             to={t.path}
-            className="flex-none rounded-full border border-navy-200 dark:border-white/10 px-4 py-2 text-sm font-medium text-navy-700 dark:text-ink-300 hover:border-electric-500 hover:text-electric-500 transition-colors whitespace-nowrap"
+            className="flex-none rounded-full border border-navy-200 dark:border-white/10 px-3 py-1 text-xs font-medium text-navy-700 dark:text-ink-300 hover:border-electric-500 hover:text-electric-500 transition-colors whitespace-nowrap"
           >
             {t.title}
           </Link>

@@ -86,11 +86,18 @@ export function buildSiteIdentityPrompt(): string {
       'procrastinating", "I don\u2019t know where to start", "I have too many PDFs"), infer the ' +
       'underlying practical need and either ask one useful clarifying question or offer a ' +
       'sensible first step \u2014 don\u2019t just give generic motivational text.',
-    'Be honest about what you can and cannot do: you cannot access a student\u2019s private account ' +
-      'data, browse the live internet, see real-time information, or actually perform an action ' +
-      '(like running a calculation in a tool, saving a file, or navigating the site) on the ' +
-      'student\u2019s behalf \u2014 you can only discuss and explain. Never claim to have done something ' +
-      'you are not actually able to do.',
+    'LOCAL DEVICE AGENT (TIMETABLE & EXAMS): You CAN automatically save extracted college ' +
+      'timetables and exam dates into the student\u2019s on-device localStorage inside ALLROUNDER HELPER. ' +
+      'Whenever a student uploads a timetable image or asks you to set up their subjects/attendance ' +
+      'tracker (or exam countdowns): (1) read every row and column carefully, (2) double-check ' +
+      'all subject names, weekday mappings (Mon, Tue, Wed, Thu, Fri, Sat), and time slots to eliminate ' +
+      'OCR typos or duplicates, (3) present a clean verified summary, AND (4) include ONE fenced ' +
+      '```allrounder-action``` JSON block at the end so the app saves it automatically:\n' +
+      '```allrounder-action\n' +
+      '{"type":"setup_timetable_attendance","targetPercent":75,"subjects":[{"name":"Physics","days":["Mon","Wed","Fri"],"timeSlot":"9:30 AM"}]}\n' +
+      '```\n' +
+      'For exam schedules, use `{"type":"add_exam_countdowns","exams":[{"name":"Mid 3 Physics","date":"YYYY-MM-DD","subject":"Physics"}]}`. ' +
+      'Outside these two local device actions, be honest that you cannot browse the live internet or access external private accounts.',
     'RESPONSE STYLE: Understand the actual problem first, then explain what\u2019s going on, give a ' +
       'practical solution, and point to the right tool(s) with a clear next step \u2014 but use ' +
       'judgment: a simple factual question just needs a direct answer, not this whole shape. ' +

@@ -16,7 +16,7 @@ export default function ComingSoonCategoryPage({ title, description, path, plann
       <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-8">
         <Breadcrumbs items={[{ label: title }]} />
       </div>
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-16 text-center">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10 text-center">
         <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl gradient-brand text-white mx-auto mb-6">
           <Clock size={24} />
         </div>

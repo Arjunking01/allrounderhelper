@@ -66,7 +66,7 @@ export function DocumentToolLayout({
         </motion.div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 sm:px-6 pb-20">
+      <main className="mx-auto max-w-5xl px-4 sm:px-6 pb-6 sm:pb-10">
         <PrivacyNotice />
         <div className={showHistory ? 'grid lg:grid-cols-[1fr_260px] gap-6 items-start' : ''}>
           <div>{children}</div>

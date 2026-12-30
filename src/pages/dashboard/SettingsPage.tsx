@@ -1,9 +1,9 @@
-import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Settings as SettingsIcon, Sun, Moon, Monitor, Download, Upload, Trash2, Database, Globe, Volume2, HelpCircle, Compass, Bell } from 'lucide-react';
+import { Settings as SettingsIcon, Sun, Moon, Monitor, Download, Share2, Upload, Trash2, Database, Globe, Volume2, HelpCircle, Compass, Bell } from 'lucide-react';
 import { Seo } from '@/components/Seo';
 import { Card, SoftCard } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { HoldToConfirmButton } from '@/components/ui/HoldToConfirmButton';
 import { useThemeStore } from '@/lib/store/theme';
 import { usePreferencesStore, ACCENT_HEX, type AccentColor } from '@/lib/store/preferences';
 import { useOnboardingTourStore } from '@/lib/store/onboardingTour';
@@ -162,7 +162,7 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 space-y-6">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pb-6 sm:pb-10 space-y-4">
         <Card>
           <h2 className="font-semibold mb-4">Profile</h2>
           <label className="block">
@@ -392,7 +392,7 @@ export default function SettingsPage() {
             <SoftCard className="flex items-center justify-between gap-3">
               <p className="text-sm text-red-500">Permanently delete all locally stored data? This can't be undone.</p>
               <div className="flex gap-2 shrink-0">
-                <Button size="sm" variant="outline" onClick={resetAll}>Yes, delete everything</Button>
+                <HoldToConfirmButton label="Hold to delete all" holdingLabel="Deleting…" onConfirm={resetAll} />
                 <Button size="sm" variant="ghost" onClick={() => setConfirmReset(false)}>Cancel</Button>
               </div>
             </SoftCard>
@@ -400,30 +400,82 @@ export default function SettingsPage() {
         </Card>
 
         <Card>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-sm">More from ALLROUNDER</h2>
               <p className="text-xs text-navy-500 dark:text-ink-400 mt-0.5">
-                Explore sister projects, about, contact, blog, and legal policies.
+                Explore our sister apps or share ALLROUNDER HELPER with classmates.
               </p>
             </div>
             <Button
               size="sm"
-              variant="outline"
-              onClick={() => {
-                document.getElementById('footer-links')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              icon={<Share2 size={14} />}
+              onClick={async () => {
+                const shareData = {
+                  title: 'ALLROUNDER HELPER — Ad-Free Student PDF Reader & Study Toolkit',
+                  text: 'Read study PDFs edge-to-edge without ads, get AI PDF summaries, exam countdowns & CGPA calculator — 100% free:',
+                  url: 'https://allrounderhelper.vercel.app',
+                };
+                if (typeof navigator !== 'undefined' && navigator.share) {
+                  try {
+                    await navigator.share(shareData);
+                    return;
+                  } catch {
+                    // user cancelled
+                  }
+                }
+                try {
+                  await navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
+                  showToast('Share link copied — paste it in WhatsApp!');
+                } catch {
+                  showToast('Copy https://allrounderhelper.vercel.app to share');
+                }
               }}
             >
-              More from ALLROUNDER ↓
+              Share App
             </Button>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2 pt-3 border-t border-navy-100 dark:border-white/10 text-xs">
-            <a href="https://allroundercalculator.pages.dev" target="_blank" rel="noopener noreferrer" className="rounded-full border border-navy-200/80 dark:border-white/12 px-3 py-1 hover:border-[#168cff]">ALLROUNDER CALCULATOR ↗</a>
-            <a href="https://artisticaura001.vercel.app" target="_blank" rel="noopener noreferrer" className="rounded-full border border-navy-200/80 dark:border-white/12 px-3 py-1 hover:border-[#168cff]">ARTISTIC AURA ↗</a>
-            <Link to="/about" className="rounded-full border border-navy-200/80 dark:border-white/12 px-3 py-1 hover:border-[#168cff]">About</Link>
-            <Link to="/contact" className="rounded-full border border-navy-200/80 dark:border-white/12 px-3 py-1 hover:border-[#168cff]">Contact</Link>
-            <Link to="/privacy-policy" className="rounded-full border border-navy-200/80 dark:border-white/12 px-3 py-1 hover:border-[#168cff]">Privacy</Link>
-            <Link to="/terms" className="rounded-full border border-navy-200/80 dark:border-white/12 px-3 py-1 hover:border-[#168cff]">Terms</Link>
+          <div className="mt-3 grid sm:grid-cols-2 gap-3 pt-3 border-t border-navy-100 dark:border-white/10">
+            <a
+              href="https://allroundercalculator.pages.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-3 rounded-xl border border-navy-100 dark:border-white/10 bg-white/50 dark:bg-white/[0.03] p-3.5 hover:border-[#168cff] transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src="/icons/allrounder-calculator-logo.png"
+                  alt="ALLROUNDER CALCULATOR logo"
+                  className="h-9 w-9 rounded-lg object-cover shrink-0"
+                  loading="lazy"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-navy-900 dark:text-ink-100 truncate">ALLROUNDER CALCULATOR</p>
+                  <p className="text-[11px] text-navy-500 dark:text-ink-400 truncate">Professional calculators for students &amp; daily use</p>
+                </div>
+              </div>
+              <span className="text-xs text-navy-400 shrink-0">↗</span>
+            </a>
+            <a
+              href="https://artisticaura001.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-3 rounded-xl border border-navy-100 dark:border-white/10 bg-white/50 dark:bg-white/[0.03] p-3.5 hover:border-[#168cff] transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src="/icons/artistic-aura-logo.jpg"
+                  alt="ARTISTIC AURA logo"
+                  className="h-9 w-9 rounded-lg object-cover shrink-0"
+                  loading="lazy"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-navy-900 dark:text-ink-100 truncate">ARTISTIC AURA</p>
+                  <p className="text-[11px] text-navy-500 dark:text-ink-400 truncate">Creative design portfolio &amp; digital artwork</p>
+                </div>
+              </div>
+              <span className="text-xs text-navy-400 shrink-0">↗</span>
+            </a>
           </div>
         </Card>
       </div>

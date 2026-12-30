@@ -68,7 +68,7 @@ describe('notificationService', () => {
       expect.objectContaining({
         body: 'Physics Paper 1 at 9:00 AM',
         icon: '/icons/icon-192.png',
-        badge: '/icons/favicon-48.png',
+        badge: '/icons/notification-badge-96.png',
       })
     );
   });

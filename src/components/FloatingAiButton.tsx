@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, Sparkles } from 'lucide-react';
 import aiAvatar from '@/assets/ai-character/allrounder-ai-avatar.png';
+import { FlameCharacter } from '@/components/FlameCharacter';
 import { useHomeCompanionSuggestion } from '@/hooks/useHomeCompanionSuggestion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useFirstVisitWelcome } from '@/hooks/useFirstVisitWelcome';
@@ -94,9 +95,11 @@ export function FloatingAiButton() {
             style={{ bottom: 'calc(8.75rem + env(safe-area-inset-bottom, 0px))' }}
           >
             <div className="flex items-start gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-500/12">
-                <img src={aiAvatar} alt="" className="h-6 w-6 object-contain" />
-              </span>
+              <FlameCharacter
+                mood={activeNudge.subtitle.toLowerCase().includes('overdue') ? 'streak-risk' : 'nudge'}
+                alt=""
+                className="h-14 w-14 shrink-0"
+              />
               <div className="min-w-0 flex-1">
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-orange-500 dark:text-orange-400">
                   <Sparkles size={10} />
@@ -120,7 +123,7 @@ export function FloatingAiButton() {
                 type="button"
                 onClick={activeNudge.onDismiss}
                 aria-label="Dismiss suggestion"
-                className="shrink-0 text-navy-400 hover:text-navy-600 dark:hover:text-ink-200"
+                className="flex h-8 w-8 -mr-1.5 -mt-1.5 shrink-0 items-center justify-center rounded-lg text-navy-400 hover:bg-navy-100/70 hover:text-navy-600 dark:hover:bg-white/10 dark:hover:text-ink-200 transition-colors"
               >
                 <X size={14} />
               </button>

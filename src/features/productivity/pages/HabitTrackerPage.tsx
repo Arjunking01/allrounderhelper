@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Flame, Plus, Trash2 } from 'lucide-react';
 import { ProductivityToolLayout } from '@/components/ProductivityToolLayout';
+import { FlameCharacter, type FlameMood } from '@/components/FlameCharacter';
 import { FlameStreakCelebration, type StreakCelebrationData } from '@/components/FlameStreakCelebration';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -140,6 +141,40 @@ export default function HabitTrackerPage() {
     setHabits((prev) => prev.filter((h) => h.id !== id));
   }
 
+  function addQuickHabit(label: string) {
+    setHabits((prev) => {
+      if (prev.some((h) => h.name.toLowerCase() === label.toLowerCase())) return prev;
+      return [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          name: label,
+          color: HABIT_COLORS[prev.length % HABIT_COLORS.length],
+          createdAt: new Date().toISOString(),
+          completions: {},
+        },
+      ];
+    });
+  }
+
+  const todayStr = dateKey(new Date());
+  const doneTodayCount = habits.filter((h) => Boolean(h.completions[todayStr])).length;
+  const anyAtRisk = habits.some((h) => !h.completions[todayStr] && (missedYesterday(h) || currentStreak(h) > 0));
+  const habitFlameMood: FlameMood =
+    habits.length > 0 && doneTodayCount === habits.length
+      ? 'celebrate'
+      : anyAtRisk
+        ? 'streak-risk'
+        : 'nudge';
+  const habitCoachLine =
+    habits.length === 0
+      ? 'Pick a quick habit below or add your own to spark Day 1.'
+      : doneTodayCount === habits.length
+        ? `All ${habits.length} habits complete today — your streak is locked in!`
+        : anyAtRisk
+          ? `${habits.length - doneTodayCount} habit${habits.length - doneTodayCount === 1 ? '' : 's'} left today — check off to protect your streak.`
+          : `${doneTodayCount} of ${habits.length} done today — tap a day tile to keep your streak burning.`;
+
   return (
     <ProductivityToolLayout
       toolName={tool.name}
@@ -151,6 +186,15 @@ export default function HabitTrackerPage() {
       article={article}
     >
       <Card>
+        <div className="mb-5 flex items-center gap-3 rounded-2xl border border-orange-400/20 bg-gradient-to-r from-orange-500/[0.08] via-amber-400/[0.04] to-[#168cff]/[0.06] px-3.5 py-2.5">
+          <FlameCharacter mood={habitFlameMood} interactive className="h-20 w-20 sm:h-24 sm:w-24 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-navy-900 dark:text-white">
+              {habits.length > 0 ? `${doneTodayCount}/${habits.length} done today` : 'Daily Flame Streak Coach'}
+            </p>
+            <p className="text-xs text-navy-600 dark:text-[#b7bfd3] leading-snug">{habitCoachLine}</p>
+          </div>
+        </div>
         <div className="flex gap-2 mb-6">
           <input
             type="text"
@@ -164,7 +208,22 @@ export default function HabitTrackerPage() {
         </div>
 
         {habits.length === 0 ? (
-          <EmptyState icon={Flame} title="Start your first habit" description="Create your first habit and start building a better version of yourself, one day at a time." />
+          <div className="space-y-4">
+            <EmptyState icon={Flame} title="Start your first habit" description="Tap a 1-click starter habit below or add your own above to ignite your streak." />
+            <div className="flex flex-wrap justify-center gap-2">
+              {['25m Deep Study', 'Read 10 Pages', 'Solve 5 Practice Problems', 'Revise Notes Daily'].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => addQuickHabit(preset)}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-navy-200/80 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-navy-700 hover:border-[#168cff] hover:text-[#168cff] dark:border-white/12 dark:bg-white/[0.06] dark:text-[#e2e7f5] transition-colors"
+                >
+                  <Plus size={12} />
+                  {preset}
+                </button>
+              ))}
+            </div>
+          </div>
         ) : (
           <div className="space-y-8">
             <AnimatePresence initial={false}>
@@ -192,8 +251,8 @@ export default function HabitTrackerPage() {
                       <span className="text-xs text-red-500 rounded-full bg-red-500/10 px-2 py-0.5">Missed yesterday</span>
                     )}
                   </div>
-                  <button onClick={() => removeHabit(habit.id)} aria-label="Remove habit" className="text-navy-400 hover:text-red-500 shrink-0">
-                    <Trash2 size={14} />
+                  <button onClick={() => removeHabit(habit.id)} aria-label="Remove habit" className="flex h-9 w-9 -mr-1.5 -mt-1 items-center justify-center rounded-lg text-navy-400 hover:bg-red-500/10 hover:text-red-500 shrink-0 transition-colors">
+                    <Trash2 size={15} />
                   </button>
                 </div>
 

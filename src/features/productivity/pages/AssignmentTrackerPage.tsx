@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { FileCheck2, Plus, Trash2, Search } from 'lucide-react';
 import { ProductivityToolLayout } from '@/components/ProductivityToolLayout';
+import { FlameCharacter } from '@/components/FlameCharacter';
 import { Card, SoftCard } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -66,7 +67,7 @@ export default function AssignmentTrackerPage() {
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('dueDate');
   const [draft, setDraft] = useState(emptyDraft());
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(() => assignments.length === 0);
 
   const filtered = useMemo(() => {
     return assignments
@@ -108,14 +109,41 @@ article={article}
       headerActions={<Button icon={<Plus size={16} />} onClick={() => setFormOpen((v) => !v)}>New assignment</Button>}
     >
       <Card>
-        {assignments.length > 0 && (
-          <SoftCard className="mb-5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 sm:justify-between">
-            <p className="text-sm text-navy-600 dark:text-ink-300">{submittedCount} of {assignments.length} submitted</p>
-            <div className="h-1.5 w-full sm:w-40 rounded-full bg-navy-100 dark:bg-white/10 overflow-hidden">
-              <div className="h-full gradient-brand transition-all" style={{ width: `${assignments.length ? (submittedCount / assignments.length) * 100 : 0}%` }} />
+        <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-orange-400/20 bg-gradient-to-r from-orange-500/[0.08] via-amber-400/[0.04] to-[#168cff]/[0.06] px-3.5 py-2.5">
+          <div className="flex items-center gap-3 min-w-0">
+            <FlameCharacter
+              mood={
+                assignments.length > 0 && submittedCount === assignments.length
+                  ? 'celebrate'
+                  : assignments.some((a) => a.status !== 'submitted' && a.dueDate && new Date(a.dueDate).getTime() < Date.now())
+                    ? 'streak-risk'
+                    : assignments.length > 0
+                      ? 'study'
+                      : 'nudge'
+              }
+              interactive className="h-20 w-20 sm:h-24 sm:w-24 shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-navy-900 dark:text-white">
+                {assignments.length === 0
+                  ? 'Flame Assignment Coach'
+                  : `${submittedCount} of ${assignments.length} submitted`}
+              </p>
+              <p className="text-xs text-navy-600 dark:text-[#b7bfd3] leading-snug">
+                {assignments.length === 0
+                  ? 'Log your upcoming lab records and assignments so zero deadlines slip.'
+                  : submittedCount === assignments.length
+                    ? 'Every assignment submitted — clean sweep!'
+                    : 'Finish the nearest due date first to stay stress-free.'}
+              </p>
             </div>
-          </SoftCard>
-        )}
+          </div>
+          {assignments.length > 0 && (
+            <div className="h-1.5 w-full sm:w-36 shrink-0 rounded-full bg-navy-100 dark:bg-white/10 overflow-hidden">
+              <div className="h-full gradient-brand transition-all" style={{ width: `${(submittedCount / assignments.length) * 100}%` }} />
+            </div>
+          )}
+        </div>
 
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between mb-5">
           <div className="relative">
@@ -164,8 +192,8 @@ article={article}
                   onChange={(e) => updateGrade(a.id, e.target.value)}
                   className="w-20 rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-2 py-1.5 text-xs outline-none focus:border-electric-500 shrink-0"
                 />
-                <button onClick={() => removeAssignment(a.id)} aria-label="Remove assignment" className="text-navy-400 hover:text-red-500 shrink-0">
-                  <Trash2 size={14} />
+                <button type="button" onClick={() => removeAssignment(a.id)} aria-label="Remove assignment" className="flex h-9 w-9 items-center justify-center rounded-lg text-navy-400 hover:bg-red-500/10 hover:text-red-500 shrink-0 transition-colors">
+                  <Trash2 size={15} />
                 </button>
               </li>
             ))}

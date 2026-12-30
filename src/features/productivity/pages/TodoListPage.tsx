@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckSquare, Plus, Trash2, Pencil, Search, X } from 'lucide-react';
 import { ProductivityToolLayout } from '@/components/ProductivityToolLayout';
+import { FlameCharacter } from '@/components/FlameCharacter';
 import { Card, SoftCard } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -84,7 +85,7 @@ export default function TodoListPage() {
   const [search, setSearch] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState(emptyDraft());
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(() => tasks.length === 0);
 
   const filtered = useMemo(() => {
     return tasks
@@ -146,6 +147,34 @@ export default function TodoListPage() {
       headerActions={<Button icon={<Plus size={16} />} onClick={openNewForm}>New task</Button>}
     >
       <Card>
+        <div className="mb-5 flex items-center gap-3 rounded-2xl border border-orange-400/20 bg-gradient-to-r from-orange-500/[0.08] via-amber-400/[0.04] to-[#168cff]/[0.06] px-3.5 py-2.5">
+          <FlameCharacter
+            mood={
+              tasks.length > 0 && tasks.every((t) => t.completed)
+                ? 'celebrate'
+                : tasks.some((t) => !t.completed && t.dueDate && new Date(t.dueDate).getTime() < Date.now())
+                  ? 'streak-risk'
+                  : tasks.length > 0
+                    ? 'focus'
+                    : 'nudge'
+            }
+            interactive className="h-20 w-20 sm:h-24 sm:w-24 shrink-0"
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-navy-900 dark:text-white">
+              {tasks.length === 0
+                ? 'Flame Task Coach'
+                : `${tasks.filter((t) => t.completed).length}/${tasks.length} tasks done`}
+            </p>
+            <p className="text-xs text-navy-600 dark:text-[#b7bfd3] leading-snug">
+              {tasks.length === 0
+                ? 'Write down your top 1–3 study tasks for today and knock them out one by one.'
+                : tasks.every((t) => t.completed)
+                  ? 'Inbox zero! All tasks completed — awesome focus today.'
+                  : 'Tackle the highest-priority item first to build momentum.'}
+            </p>
+          </div>
+        </div>
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between mb-5">
           <div className="flex gap-1 rounded-xl bg-navy-50 dark:bg-white/5 p-1 w-fit">
             {(['all', 'active', 'completed'] as Filter[]).map((f) => (
@@ -264,11 +293,11 @@ export default function TodoListPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => openEditForm(task)} aria-label="Edit task" className="p-1.5 rounded-lg text-navy-400 hover:text-electric-500 hover:bg-electric-500/10">
-                    <Pencil size={14} />
+                  <button type="button" onClick={() => openEditForm(task)} aria-label="Edit task" className="flex h-9 w-9 items-center justify-center rounded-lg text-navy-400 hover:text-electric-500 hover:bg-electric-500/10 transition-colors">
+                    <Pencil size={15} />
                   </button>
-                  <button onClick={() => setConfirmDeleteId(task.id)} aria-label="Delete task" className="p-1.5 rounded-lg text-navy-400 hover:text-red-500 hover:bg-red-500/10">
-                    <Trash2 size={14} />
+                  <button type="button" onClick={() => setConfirmDeleteId(task.id)} aria-label="Delete task" className="flex h-9 w-9 items-center justify-center rounded-lg text-navy-400 hover:text-red-500 hover:bg-red-500/10 transition-colors">
+                    <Trash2 size={15} />
                   </button>
                 </div>
               </motion.li>

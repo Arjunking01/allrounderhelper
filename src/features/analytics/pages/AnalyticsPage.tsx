@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
-import { BarChart3, Printer, FileDown, TrendingUp, CheckSquare, Target, Flame, Wrench } from 'lucide-react';
+import { Printer, FileDown, TrendingUp, CheckSquare, Target, Flame, Wrench } from 'lucide-react';
 import { Seo } from '@/components/Seo';
+import { FlameCharacter } from '@/components/FlameCharacter';
 import { Card, SoftCard } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -73,9 +75,10 @@ export default function AnalyticsPage() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-4 pb-4 sm:pt-6 sm:pb-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl gradient-brand text-white">
-              <BarChart3 size={20} />
-            </div>
+            <FlameCharacter
+              mood={insights.streak >= 3 ? 'celebrate' : rangeFocusMinutes > 0 ? 'study' : 'nudge'}
+              interactive className="h-24 w-24 sm:h-28 sm:w-28 shrink-0"
+            />
             <div>
               <h1 className="text-2xl sm:text-3xl font-semibold">Analytics</h1>
               <p className="text-navy-500 dark:text-ink-400 text-sm">Your academic performance and productivity, in one place.</p>
@@ -96,7 +99,7 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 pb-24 space-y-6">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pb-6 sm:pb-10 space-y-4">
         {/* Report generator */}
         <Card>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
@@ -115,7 +118,7 @@ export default function AnalyticsPage() {
         </Card>
 
         {/* Key stats */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           <Card className="flex items-center gap-4">
             <ProgressRing value={rangeAvgScore} size={64} strokeWidth={6}>
               <span className="text-sm font-semibold">{rangeAvgScore}</span>
@@ -150,7 +153,7 @@ export default function AnalyticsPage() {
           <Card>
             <h2 className="font-semibold mb-4">Task breakdown</h2>
             {tasks.length === 0 ? (
-              <EmptyState icon={CheckSquare} title="No tasks yet" description="Add tasks in the To-Do List to see this breakdown." />
+              <div className="flex flex-col items-center"><EmptyState icon={CheckSquare} title="No tasks yet" description="Add tasks in the To-Do List to see this breakdown." /><Link to="/productivity/todo-list" className="-mt-4 mb-2 inline-flex items-center rounded-xl bg-[#168cff]/12 px-3.5 py-2 text-xs font-semibold text-[#0878ed] dark:text-[#3ba0ff] hover:bg-[#168cff]/20">Open To-Do List →</Link></div>
             ) : (
               <div className="flex items-center gap-6">
                 <PieChart data={taskPieData} size={120} label="Task status breakdown" />

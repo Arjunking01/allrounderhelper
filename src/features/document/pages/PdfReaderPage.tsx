@@ -288,6 +288,12 @@ export default function PdfReaderPage() {
               100% edge-to-edge reading space with auto-hiding controls, Night &amp; Sepia themes,
               pinch-to-zoom, offline resume, and in-PDF search.
             </p>
+            <div className="mt-3.5 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium text-navy-600 dark:text-[#b7bfd3]">
+              <span className="rounded-full border border-navy-200/80 dark:border-white/12 px-2.5 py-0.5">100% Ad-Free</span>
+              <span className="rounded-full border border-navy-200/80 dark:border-white/12 px-2.5 py-0.5">AI PDF Summary</span>
+              <span className="rounded-full border border-navy-200/80 dark:border-white/12 px-2.5 py-0.5">Night &amp; Sepia Mode</span>
+              <span className="rounded-full border border-navy-200/80 dark:border-white/12 px-2.5 py-0.5">Offline Resume</span>
+            </div>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <Button
                 icon={<FileUp size={15} />}
@@ -312,9 +318,8 @@ export default function PdfReaderPage() {
           <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-electric-500/8 px-3.5 py-2.5 text-xs text-navy-600 dark:text-ink-300">
             <Smartphone size={15} className="mt-0.5 shrink-0 text-electric-500" />
             <p>
-              <strong className="font-semibold text-navy-900 dark:text-ink-100">Open from your computer:</strong>{' '}
-              In desktop Chrome or Edge, install the app to open <code className="font-mono">.pdf</code> files with it.
-              On phones, use <strong>Choose PDF File</strong>.
+              <strong className="font-semibold text-navy-900 dark:text-ink-100">Open PDFs straight from WhatsApp:</strong>{' '}
+              Install ALLROUNDER HELPER as an app — on Android, tap <strong>Share → ALLROUNDER HELPER</strong> on any WhatsApp PDF, or use <strong>Choose PDF File</strong> above. On desktop Chrome/Edge, open <code className="font-mono">.pdf</code> files directly with the installed app.
             </p>
           </div>
         </Card>

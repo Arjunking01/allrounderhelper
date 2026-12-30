@@ -53,9 +53,9 @@ export function CalculatorLayout({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
-          className="flex items-center gap-4"
+          className="flex items-center gap-3 sm:gap-4"
         >
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl gradient-brand text-white shadow-lg shadow-electric-500/20">
+          <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl gradient-brand text-white shadow-lg shadow-electric-500/20">
             <Icon size={22} />
           </div>
           <div className="flex-1">
@@ -66,7 +66,7 @@ export function CalculatorLayout({
         </motion.div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 sm:px-6 pb-10">
+      <main className="mx-auto max-w-5xl px-4 sm:px-6 pb-6 sm:pb-8">
         {children}
         {resultSummary !== undefined && <ResultActionBar toolName={toolName} toolSlug={toolSlug} resultSummary={resultSummary} />}
       </main>

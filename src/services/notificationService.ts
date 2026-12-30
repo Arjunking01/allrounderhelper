@@ -41,6 +41,7 @@ export interface AppNotificationPayload {
   silent?: boolean;
   actions?: RichNotificationAction[];
   actionUrls?: Record<string, string>;
+  data?: Record<string, unknown>;
 }
 
 const PREFS_KEY = 'ar-notification-prefs-v1';
@@ -176,10 +177,11 @@ export async function showAppNotification(payload: AppNotificationPayload): Prom
 
   const tag = payload.tag ?? `ar-${category}-${Date.now()}`;
   const icon = payload.icon ?? '/icons/icon-192.png';
-  const badge = payload.badge ?? '/icons/favicon-48.png';
+  const badge = payload.badge ?? '/icons/notification-badge-96.png';
   const data = {
     url: payload.url ?? '/',
     actionUrls: payload.actionUrls ?? {},
+    ...payload.data,
   };
 
   const richOptions: RichNotificationOptions = {
@@ -257,6 +259,67 @@ export async function sendTestNotification(): Promise<boolean> {
     actions: [
       { action: 'open', title: 'Open App' },
       { action: 'dismiss', title: 'Dismiss' },
+    ],
+  });
+}
+
+/**
+ * Hands off a timer deadline to the active Service Worker so backgrounded tabs/apps
+ * can deliver the completion notification natively without any paid push server.
+ */
+export async function scheduleBackgroundTimerNotification(params: {
+  id: string;
+  fireAt: number;
+  title: string;
+  body: string;
+  url?: string;
+  tag?: string;
+  actions?: RichNotificationAction[];
+  data?: Record<string, unknown>;
+}): Promise<void> {
+  if (!isNotificationSupported() || Notification.permission !== 'granted') return;
+  const registration = await getActiveServiceWorkerRegistration();
+  const target = registration?.active ?? navigator.serviceWorker?.controller;
+  target?.postMessage({
+    type: 'AR_SCHEDULE_TIMER',
+    ...params,
+  });
+}
+
+export async function cancelBackgroundTimerNotification(id: string): Promise<void> {
+  const registration = await getActiveServiceWorkerRegistration();
+  const target = registration?.active ?? navigator.serviceWorker?.controller;
+  target?.postMessage({
+    type: 'AR_CANCEL_TIMER',
+    id,
+  });
+}
+
+/**
+ * Fires an interactive WhatsApp-style period attendance notification with app logo
+ * and 1-tap `✓ Present` / `✗ Absent` buttons directly inside the notification tray.
+ */
+export async function sendPeriodAttendanceNotification(params: {
+  subjectId: string;
+  subjectName: string;
+  timeSlot?: string;
+}): Promise<boolean> {
+  const slotPrefix = params.timeSlot ? `${params.timeSlot} · ` : '';
+  return showAppNotification({
+    title: `${params.subjectName} — Period Check-in`,
+    body: `${slotPrefix}Did you attend this class? Tap Present or Absent right here.`,
+    url: '/academic-tools/attendance-calculator',
+    tag: `ar-period-${params.subjectId || 'demo'}`,
+    renotify: true,
+    requireInteraction: true,
+    category: 'calendar',
+    data: {
+      subjectId: params.subjectId,
+      subjectName: params.subjectName,
+    },
+    actions: [
+      { action: 'attendance-present', title: '✓ Present' },
+      { action: 'attendance-absent', title: '✗ Absent' },
     ],
   });
 }

@@ -1,5 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { Home, GraduationCap, Sparkles, Wrench, UserCircle2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Home, GraduationCap, Sparkles, Wrench, LayoutDashboard } from 'lucide-react';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { clsx } from '@/lib/utils/clsx';
 
 interface DockItem {
@@ -35,10 +37,10 @@ const DOCK_ITEMS: DockItem[] = [
     matchPrefixes: ['/document-tools', '/creator-tools'],
   },
   {
-    label: 'Profile',
-    to: '/settings',
-    icon: UserCircle2,
-    matchPrefixes: ['/settings', '/dashboard', '/analytics'],
+    label: 'Dashboard',
+    to: '/dashboard',
+    icon: LayoutDashboard,
+    matchPrefixes: ['/dashboard', '/settings', '/analytics'],
   },
 ];
 
@@ -48,54 +50,73 @@ function isDockItemActive(pathname: string, item: DockItem): boolean {
 }
 
 /**
- * VisionOS / iOS-style floating frosted-glass pill navigation dock.
+ * VisionOS / iOS-style floating frosted-glass pill navigation dock with shared-layout
+ * sliding active pill glide (`layoutId="floating-dock-pill"`).
  *
- * - Always reachable with one thumb on mobile/tablet and gracefully centered on desktop.
- * - Marked with `data-floating-ui` so it hides automatically during immersive PDF reading.
+ * Uses a full-width GPU-promoted fixed wrapper (`inset-x-0 bottom-0 translate3d(0,0,0)`)
+ * instead of `left-1/2 -translate-x-1/2` on the blurred element itself, preventing the
+ * mobile Chrome compositing bug where fixed bottom bars disappear when scrolling up.
  */
 export function FloatingBottomNav() {
   const { pathname } = useLocation();
+  const reduceMotion = useReducedMotion();
 
   // Hide bottom dock inside AI Chat so the mobile message composer has full unobstructed space.
   if (pathname.startsWith('/ai-assistant')) return null;
 
   return (
-    <nav
+    <div
       data-floating-ui
-      aria-label="Primary dock navigation"
-      className="glass-dock fixed left-1/2 z-[60] grid -translate-x-1/2 grid-cols-5 items-center gap-1 rounded-full px-2.5 py-1.5"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex justify-center px-3"
       style={{
-        width: 'min(540px, calc(100% - 26px))',
-        bottom: 'max(12px, env(safe-area-inset-bottom, 0px))',
+        paddingBottom: 'max(10px, env(safe-area-inset-bottom, 0px))',
+        transform: 'translate3d(0, 0, 0)',
+        WebkitTransform: 'translate3d(0, 0, 0)',
+        backfaceVisibility: 'hidden',
+        WebkitBackfaceVisibility: 'hidden',
+        willChange: 'transform',
       }}
     >
-      {DOCK_ITEMS.map((item) => {
-        const Icon = item.icon;
-        const active = isDockItemActive(pathname, item);
-        return (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            aria-current={active ? 'page' : undefined}
-            className={clsx(
-              'group relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[10px] font-medium transition-all duration-200',
-              active
-                ? 'bg-[#168cff]/12 text-[#0878ed] dark:bg-white/10 dark:text-[#3ba0ff]'
-                : 'text-navy-500 hover:text-navy-900 dark:text-[#b7bcc8] dark:hover:text-white'
-            )}
-          >
-            <Icon
-              size={21}
-              strokeWidth={active ? 2.25 : 1.85}
+      <nav
+        aria-label="Primary dock navigation"
+        className="glass-dock pointer-events-auto grid w-full max-w-[540px] grid-cols-5 items-center gap-1 rounded-full px-2.5 py-1.5"
+      >
+        {DOCK_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = isDockItemActive(pathname, item);
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              aria-current={active ? 'page' : undefined}
               className={clsx(
-                'transition-transform duration-200 group-active:scale-90',
-                active && 'drop-shadow-[0_2px_8px_rgba(22,140,255,0.45)]'
+                'group relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[10px] font-medium transition-colors duration-200',
+                active
+                  ? 'text-[#0878ed] dark:text-[#3ba0ff]'
+                  : 'text-navy-500 hover:text-navy-900 dark:text-[#b7bcc8] dark:hover:text-white'
               )}
-            />
-            <span className="truncate leading-tight tracking-tight">{item.label}</span>
-          </NavLink>
-        );
-      })}
-    </nav>
+            >
+              {active && (
+                <motion.span
+                  layoutId="floating-dock-pill"
+                  aria-hidden="true"
+                  transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 34 }}
+                  className="pointer-events-none absolute inset-0 rounded-full bg-[#168cff]/12 dark:bg-white/10"
+                />
+              )}
+              <Icon
+                size={21}
+                strokeWidth={active ? 2.25 : 1.85}
+                className={clsx(
+                  'relative z-10 transition-transform duration-200 group-active:scale-90',
+                  active && 'drop-shadow-[0_2px_8px_rgba(22,140,255,0.45)]'
+                )}
+              />
+              <span className="relative z-10 truncate leading-tight tracking-tight">{item.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+    </div>
   );
 }

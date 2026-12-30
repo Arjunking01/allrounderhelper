@@ -38,12 +38,15 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
       { label: 'Productivity', href: '/productivity' },
       { label: 'Document Tools', href: '/document-tools' },
       { label: 'Creator Tools', href: '/creator-tools' },
+      { label: 'PDF Reader', href: '/document-tools/pdf-reader' },
     ],
   },
   {
     title: 'Company',
     links: [
       { label: 'About', href: '/about' },
+      { label: 'Study Guides', href: '/blog' },
+      { label: 'Finance Tools', href: '/finance-tools' },
       { label: 'Contact', href: '/contact' },
     ],
   },
@@ -61,8 +64,8 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
 export function Footer() {
   // pb on phones keeps the last footer row clear of the fixed "Ask AI" button when scrolled to the end.
   return (
-    <footer id="footer-links" className="border-t border-navy-100 dark:border-white/10 mt-8 sm:mt-12 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-24">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-14 grid grid-cols-2 sm:grid-cols-4 gap-10">
+    <footer id="footer-links" className="border-t border-navy-100 dark:border-white/10 mt-4 sm:mt-8 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))] sm:pb-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-7 sm:py-9 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
         <div className="col-span-2 sm:col-span-1">
           <Link to="/" className="flex items-center gap-2 font-display text-lg font-semibold">
             <Logo size={40} className="shrink-0" />
@@ -90,7 +93,7 @@ export function Footer() {
           </div>
         ))}
       </div>
-      <div className="border-t border-navy-100 dark:border-white/10 py-8">
+      <div className="border-t border-navy-100 dark:border-white/10 py-5">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <p className="text-sm text-navy-500 dark:text-ink-500 mb-4">More from the team behind ALLROUNDER HELPER:</p>
           <div className="grid sm:grid-cols-2 gap-4 mb-6">
@@ -116,7 +119,7 @@ export function Footer() {
           </div>
         </div>
       </div>
-      <div className="border-t border-navy-100 dark:border-white/10 py-6">
+      <div className="border-t border-navy-100 dark:border-white/10 py-4">
         <p className="text-center text-xs text-navy-400 dark:text-ink-500">
           © {new Date().getFullYear()} ALLROUNDER HELPER. All rights reserved.
         </p>

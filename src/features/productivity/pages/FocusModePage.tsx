@@ -3,11 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Focus, Play, Pause, Square, CheckCircle2, Maximize, Minimize, Settings, Volume2, Bell, BellOff } from 'lucide-react';
 import { ProductivityToolLayout } from '@/components/ProductivityToolLayout';
+import { FlameCharacter } from '@/components/FlameCharacter';
 import { PageInfoSection } from '@/components/PageInfoSection';
 import { Card, SoftCard } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { getNotificationPermission, requestNotificationPermission, showAppNotification } from '@/services/notificationService';
+import { cancelBackgroundTimerNotification, getNotificationPermission, requestNotificationPermission, scheduleBackgroundTimerNotification, showAppNotification } from '@/services/notificationService';
 import { getProductivityToolBySlug } from '@/data/productivityRegistry';
 import { playBeep, primeAlarmAudio } from '../logic/pomodoroSound';
 import { SOUNDSCAPES, playSoundscape, stopSoundscape, setSoundscapeVolume } from '../logic/focusSoundscape';
@@ -165,10 +166,14 @@ export default function FocusModePage() {
   useEffect(() => {
     const away = reconciledRef.current?.completedWhileAway;
     if (!away) return;
+    const awayLabel = away.phase === 'work' ? away.label || 'Focus session' : PHASE_LABEL[away.phase];
     setSessions((prev) => [
-      { id: crypto.randomUUID(), label: away.phase === 'work' ? away.label || 'Focus session' : PHASE_LABEL[away.phase], minutes: away.minutes, phase: away.phase, completedAt: new Date().toISOString() },
+      { id: crypto.randomUUID(), label: awayLabel, minutes: away.minutes, phase: away.phase, completedAt: new Date().toISOString() },
       ...prev,
     ].slice(0, 100));
+    if (getNotificationPermission() === 'granted') {
+      void notifyFocusCompletion(`${awayLabel} finished while you were away.`);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -181,8 +186,22 @@ export default function FocusModePage() {
       targetEndRef.current = null;
       return;
     }
-    targetEndRef.current = Date.now() + secondsLeft * 1000;
+    const deadline = Date.now() + secondsLeft * 1000;
+    targetEndRef.current = deadline;
     firedRef.current = false;
+    const activeLabel = latestRef.current.phase === 'work'
+      ? (latestRef.current.label.trim() || 'Focus session')
+      : PHASE_LABEL[latestRef.current.phase];
+    void scheduleBackgroundTimerNotification({
+      id: 'focus-session',
+      fireAt: deadline,
+      title: `${activeLabel} complete!`,
+      body: latestRef.current.phase === 'work'
+        ? 'Great work — your focus sprint finished.'
+        : 'Break finished — ready to lock back in?',
+      url: '/productivity/focus-mode',
+      tag: 'ar-focus-complete',
+    });
 
     function tick() {
       if (firedRef.current || targetEndRef.current === null) return;
@@ -284,6 +303,7 @@ export default function FocusModePage() {
     const remaining = targetEndRef.current !== null ? Math.max(0, Math.round((targetEndRef.current - Date.now()) / 1000)) : secondsLeft;
     setSecondsLeft(remaining);
     setActive(false);
+    void cancelBackgroundTimerNotification('focus-session');
     setRuntime(makeFocusRuntime({ status: 'paused', phase, label, cyclesCompleted, secondsLeft: remaining, targetEnd: null }));
   }
 
@@ -300,6 +320,7 @@ export default function FocusModePage() {
   // distinct from pause(), which keeps the session resumable.
   function stop() {
     if (autoAdvanceTimeoutRef.current) { clearTimeout(autoAdvanceTimeoutRef.current); autoAdvanceTimeoutRef.current = null; }
+    void cancelBackgroundTimerNotification('focus-session');
     setActive(false);
     setHasSession(false);
   }
@@ -392,8 +413,11 @@ article={article}
       headerActions={<Button variant="outline" size="sm" icon={<Settings size={14} />} onClick={() => setShowSettings((v) => !v)}>Settings</Button>}
     >
       <div className="grid lg:grid-cols-[1fr_300px] gap-6">
-        <Card ref={containerRef} className={`flex flex-col items-center justify-center py-14 relative overflow-hidden ${isFullscreen ? 'bg-white dark:bg-navy-950' : ''}`}>
+        <Card ref={containerRef} className={`flex flex-col items-center justify-center py-7 sm:py-10 relative overflow-hidden ${isFullscreen ? 'bg-white dark:bg-navy-950' : ''}`}>
           <div className="sr-only" aria-live="polite" aria-atomic="true">{statusAnnouncement}</div>
+          <div className="absolute top-3 left-3 z-20 pointer-events-none" aria-hidden="true">
+            <FlameCharacter mood={active ? 'focus' : 'study'} interactive className="h-20 w-20 sm:h-24 sm:w-24" />
+          </div>
           <button onClick={toggleFullscreen} aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen focus mode'} className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full border border-navy-200 dark:border-white/10 text-navy-400 hover:text-electric-500 hover:border-electric-500 z-20">
             {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
           </button>
@@ -406,7 +430,10 @@ article={article}
                 exit={{ opacity: 0, scale: 0.8 }}
                 className="absolute inset-0 flex flex-col items-center justify-center bg-white/95 dark:bg-navy-900/95 z-10 px-8 text-center"
               >
-                <CheckCircle2 size={48} className="text-emerald-500 mb-3" />
+                <FlameCharacter mood="celebrate" alt="Focus session complete!" className="h-44 w-44 mb-2" />
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300 mb-1.5">
+                  <CheckCircle2 size={12} /> Session logged
+                </span>
                 <p className="font-semibold text-lg">Session complete</p>
                 <p className="text-sm text-navy-500 dark:text-ink-400 max-w-xs mt-1">{message}</p>
               </motion.div>

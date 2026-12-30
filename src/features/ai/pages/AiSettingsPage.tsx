@@ -116,7 +116,7 @@ export default function AiSettingsPage() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 space-y-6">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pb-6 sm:pb-10 space-y-4">
         <Card>
           <h2 className="font-semibold mb-4">Provider</h2>
           <div className="grid sm:grid-cols-2 gap-2">
@@ -150,7 +150,7 @@ export default function AiSettingsPage() {
             </div>
           </label>
           <label className="block text-sm">
-            Model (placeholder)
+            Preferred model override (optional)
             <input type="text" value={settings.model} onChange={(e) => updateSettings({ model: e.target.value })} placeholder="e.g. gemini-2.0-flash, gpt-4o"
               className="mt-1.5 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500 text-sm" />
           </label>
@@ -211,7 +211,7 @@ export default function AiSettingsPage() {
               Voice <input type="checkbox" checked={settings.voiceEnabled} onChange={(e) => updateSettings({ voiceEnabled: e.target.checked })} className="accent-electric-500" />
             </label>
           </div>
-          <p className="text-xs text-navy-400 dark:text-ink-500 mb-4">Reasoning and Vision are placeholders — no provider implements them yet. Voice uses your browser's built-in speech recognition for dictation (Chrome/Edge/Safari; not supported in Firefox) — a mic button appears next to the composer when enabled and your browser supports it.</p>
+          <p className="text-xs text-navy-400 dark:text-ink-500 mb-4">Reasoning and Vision toggles are reserved for upcoming provider updates. Voice uses your browser's built-in speech recognition for dictation (Chrome/Edge/Safari; not supported in Firefox) — a mic button appears next to the composer when enabled and your browser supports it.</p>
           <label className="block text-sm">
             <span className="flex items-baseline justify-between">
               <span>System prompt</span>

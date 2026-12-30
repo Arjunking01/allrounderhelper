@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Timer as TimerIcon, Play, Pause, RotateCcw, Settings } from 'lucide-react';
 import { ProductivityToolLayout } from '@/components/ProductivityToolLayout';
+import { FlameCharacter } from '@/components/FlameCharacter';
 import { Card, SoftCard } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { cancelBackgroundTimerNotification, scheduleBackgroundTimerNotification, showAppNotification } from '@/services/notificationService';
 import { getProductivityToolBySlug } from '@/data/productivityRegistry';
 import { ALARM_SOUNDS, playAlarmSound, primeAlarmAudio } from '../logic/pomodoroSound';
 import type { ToolArticleContent } from '@/components/ToolArticle';
@@ -99,9 +101,26 @@ export default function PomodoroTimerPage() {
   const [workInput, setWorkInput] = useState(String(settings.workMinutes));
   const [breakInput, setBreakInput] = useState(String(settings.breakMinutes));
   const [dailyStats, setDailyStats] = useLocalStorage<Record<string, number>>('ar-pomodoro-stats', {});
-  const [mode, setMode] = useState<Mode>('work');
-  const [secondsLeft, setSecondsLeft] = useState(settings.workMinutes * 60);
-  const [running, setRunning] = useState(false);
+  const [pomodoroRuntime, setPomodoroRuntime] = useLocalStorage<{ status: 'idle' | 'running' | 'paused'; mode: Mode; targetEnd: number | null; secondsLeft: number }>('ar-pomodoro-runtime', {
+    status: 'idle',
+    mode: 'work',
+    targetEnd: null,
+    secondsLeft: 0,
+  });
+
+  const restored = (() => {
+    if (pomodoroRuntime.status === 'running' && typeof pomodoroRuntime.targetEnd === 'number') {
+      const rem = Math.ceil((pomodoroRuntime.targetEnd - Date.now()) / 1000);
+      if (rem > 0) return { mode: pomodoroRuntime.mode, secondsLeft: rem, running: true };
+    } else if (pomodoroRuntime.status === 'paused' && pomodoroRuntime.secondsLeft > 0) {
+      return { mode: pomodoroRuntime.mode, secondsLeft: pomodoroRuntime.secondsLeft, running: false };
+    }
+    return { mode: 'work' as Mode, secondsLeft: settings.workMinutes * 60, running: false };
+  })();
+
+  const [mode, setMode] = useState<Mode>(restored.mode);
+  const [secondsLeft, setSecondsLeft] = useState(restored.secondsLeft);
+  const [running, setRunning] = useState(restored.running);
   const [showSettings, setShowSettings] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   // Wall-clock timestamp the current countdown should hit zero at. Recomputing secondsLeft from
@@ -128,10 +147,24 @@ export default function PomodoroTimerPage() {
   useEffect(() => {
     if (!running) {
       targetEndRef.current = null;
+      void cancelBackgroundTimerNotification('pomodoro-session');
+      if (pomodoroRuntime.status === 'running') {
+        setPomodoroRuntime({ status: 'paused', mode, targetEnd: null, secondsLeft });
+      }
       return;
     }
-    targetEndRef.current = Date.now() + secondsLeft * 1000;
+    const deadline = Date.now() + secondsLeft * 1000;
+    targetEndRef.current = deadline;
     firedRef.current = false;
+    setPomodoroRuntime({ status: 'running', mode, targetEnd: deadline, secondsLeft });
+    void scheduleBackgroundTimerNotification({
+      id: 'pomodoro-session',
+      fireAt: deadline,
+      title: mode === 'work' ? 'Pomodoro focus complete!' : 'Pomodoro break over!',
+      body: mode === 'work' ? 'Great session — take a short break.' : 'Time to start your next focus block.',
+      url: '/productivity/pomodoro-timer',
+      tag: 'ar-pomodoro-complete',
+    });
 
     function tick() {
       if (firedRef.current || targetEndRef.current === null) return;
@@ -164,6 +197,18 @@ export default function PomodoroTimerPage() {
   function handleSessionComplete() {
     const { mode: currentMode, settings: currentSettings, alarmSound: currentAlarmSound, volume: currentVolume } = latestRef.current;
     if (currentSettings.soundEnabled) playAlarmSound(currentAlarmSound, currentVolume);
+    void cancelBackgroundTimerNotification('pomodoro-session');
+    setPomodoroRuntime({ status: 'idle', mode: currentMode === 'work' ? 'break' : 'work', targetEnd: null, secondsLeft: 0 });
+    if (document.visibilityState === 'hidden') {
+      void showAppNotification({
+        title: currentMode === 'work' ? 'Pomodoro focus complete!' : 'Pomodoro break over!',
+        body: currentMode === 'work' ? 'Great session — take a short break.' : 'Ready for your next Pomodoro?',
+        tag: 'ar-pomodoro-complete',
+        url: '/productivity/pomodoro-timer',
+        category: 'focus',
+        renotify: true,
+      });
+    }
     if (currentMode === 'work') {
       setDailyStats((prev) => ({ ...prev, [todayKey()]: (prev[todayKey()] ?? 0) + 1 }));
       setMode('break');
@@ -176,6 +221,8 @@ export default function PomodoroTimerPage() {
   }
 
   function reset() {
+    void cancelBackgroundTimerNotification('pomodoro-session');
+    setPomodoroRuntime({ status: 'idle', mode: 'work', targetEnd: null, secondsLeft: 0 });
     setRunning(false);
     setMode('work');
     setSecondsLeft(settings.workMinutes * 60);
@@ -194,6 +241,8 @@ export default function PomodoroTimerPage() {
   }
 
   function applySettings(next: PomodoroSettings) {
+    void cancelBackgroundTimerNotification('pomodoro-session');
+    setPomodoroRuntime({ status: 'idle', mode: 'work', targetEnd: null, secondsLeft: 0 });
     setSettings(next);
     setRunning(false);
     setMode('work');
@@ -230,7 +279,13 @@ export default function PomodoroTimerPage() {
       }
     >
       <div className="grid lg:grid-cols-[1fr_320px] gap-6">
-        <Card className="flex flex-col items-center justify-center py-14">
+        <Card className="relative flex flex-col items-center justify-center py-7 sm:py-10">
+          <div className="absolute top-3 left-3 pointer-events-none" aria-hidden="true">
+            <FlameCharacter
+              mood={running ? (mode === 'work' ? 'focus' : 'celebrate') : 'study'}
+              interactive className="h-20 w-20 sm:h-24 sm:w-24"
+            />
+          </div>
           <span className="text-xs font-semibold uppercase tracking-wide text-navy-500 dark:text-ink-500 mb-4">
             {mode === 'work' ? 'Focus session' : 'Break time'}
           </span>

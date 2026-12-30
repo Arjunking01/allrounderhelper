@@ -59,7 +59,21 @@ export function CommandPalette() {
       const recentItems = recent
         .map((r) => allItems.find((i) => i.path === r.path))
         .filter((i): i is SearchableItem => Boolean(i));
-      return recentItems.length > 0 ? recentItems : allItems.slice(0, 8);
+      if (recentItems.length > 0) return recentItems;
+      const flagshipPaths = [
+        '/document-tools/pdf-reader',
+        '/ai-assistant',
+        '/productivity/exam-countdown',
+        '/academic-tools/cgpa-calculator',
+        '/document-tools/passport-photo-maker',
+        '/productivity/focus-mode',
+        '/productivity/habit-tracker',
+        '/academic-tools/attendance-calculator',
+      ];
+      const curated = flagshipPaths
+        .map((p) => allItems.find((i) => i.path === p))
+        .filter((i): i is SearchableItem => Boolean(i));
+      return curated.length > 0 ? curated : allItems.slice(0, 8);
     }
     const q = query.toLowerCase();
     return allItems.filter((i) => i.title.toLowerCase().includes(q) || i.subtitle.toLowerCase().includes(q) || i.section.toLowerCase().includes(q)).slice(0, 20);

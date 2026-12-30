@@ -3,15 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { X, ArrowRight, Volume2, VolumeX, Sparkles } from 'lucide-react';
 import aiAvatar from '@/assets/ai-character/allrounder-ai-avatar.png';
+import flameNudgeAnim from '@/assets/ai-character/flame-nudge.webp';
 import { useWelcomeBack } from '@/hooks/useWelcomeBack';
 import { useMascotVoice } from '@/hooks/useMascotVoice';
 import { getDailyQuote } from '@/data/flameCompanionData';
 
 /**
- * Full-screen frosted-glass daily / return check-in overlay featuring the Flame character
- * and a cloud-style speech bubble. Always starts MUTED so students studying in quiet rooms
- * or libraries are never interrupted — one tap on the audio pill unmutes Flame's natural
- * male voice to read the message and daily quote aloud.
+ * Full-screen frosted-glass daily / return check-in overlay featuring the waving animated
+ * Flame character and a cloud-style speech bubble. Starts MUTED by default with 1-tap unmute.
  */
 export function WelcomeBackCard() {
   const { show, message, actionLabel, actionHref, reduceMotion, dismiss } = useWelcomeBack();
@@ -109,7 +108,7 @@ export function WelcomeBackCard() {
               />
             </div>
 
-            {/* Expressive animated Flame character */}
+            {/* Expressive animated waving Flame character */}
             <div className="relative my-2 flex items-center justify-center">
               <motion.div
                 aria-hidden="true"
@@ -117,12 +116,11 @@ export function WelcomeBackCard() {
                 transition={reduceMotion ? undefined : { duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
                 className="pointer-events-none absolute h-40 w-40 rounded-full bg-gradient-to-tr from-orange-500/40 via-amber-400/35 to-[#168cff]/30 blur-2xl"
               />
-              <motion.img
-                src={aiAvatar}
+              <img
+                src={reduceMotion ? aiAvatar : flameNudgeAnim}
+                onError={(e) => { e.currentTarget.src = aiAvatar; }}
                 alt="ALLROUNDER Flame companion"
-                animate={reduceMotion ? undefined : { y: [0, -8, 0] }}
-                transition={reduceMotion ? undefined : { duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-                className="relative z-10 h-36 w-36 object-contain drop-shadow-[0_14px_30px_rgba(255,138,0,0.48)] sm:h-44 sm:w-44"
+                className="relative z-10 h-48 w-48 object-contain drop-shadow-[0_14px_30px_rgba(255,138,0,0.48)] sm:h-56 sm:w-56"
               />
             </div>
 

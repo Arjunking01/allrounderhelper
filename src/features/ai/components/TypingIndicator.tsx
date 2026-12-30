@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AiFlameAvatar } from './AiFlameAvatar';
-import aiAvatar from '@/assets/ai-character/allrounder-ai-avatar.png';
+import { FlameCharacter } from '@/components/FlameCharacter';
 
 const STAGES = [
   { afterMs: 0, label: 'Thinking...' },
@@ -26,7 +25,7 @@ export function TypingIndicator({ providerName }: { providerName?: string }) {
       aria-label={`${stage.label}${providerName ? ` — ${providerName}` : ''}`}
     >
       <div className="mb-1.5 flex items-center gap-2 px-0.5">
-        <AiFlameAvatar active idleSrc={aiAvatar} size={26} className="shrink-0" />
+        <FlameCharacter mood="think" alt="ALLROUNDER AI thinking" className="h-14 w-14 shrink-0" />
         <span className="text-[11px] font-semibold tracking-tight text-navy-600 dark:text-[#b7bfd3]">
           ALLROUNDER AI
         </span>

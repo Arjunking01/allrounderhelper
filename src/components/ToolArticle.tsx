@@ -36,19 +36,19 @@ export function faqJsonLd(faqs: FaqItem[]) {
 
 export function ToolArticle({ content, toolName }: { content: ToolArticleContent; toolName: string }) {
   return (
-    <article className="mx-auto max-w-3xl space-y-14 py-16">
+    <article className="mx-auto max-w-3xl space-y-7 py-7 sm:py-9">
       <section className="space-y-3">
-        <h2 className="text-2xl font-semibold">About the {toolName}</h2>
+        <h2 className="text-lg sm:text-xl font-semibold">About the {toolName}</h2>
         <p className="text-navy-600 dark:text-ink-300 leading-relaxed">{content.intro}</p>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-2xl font-semibold">Why it matters</h2>
+        <h2 className="text-lg sm:text-xl font-semibold">Why it matters</h2>
         <p className="text-navy-600 dark:text-ink-300 leading-relaxed">{content.whyItMatters}</p>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-2xl font-semibold">How it works</h2>
+        <h2 className="text-lg sm:text-xl font-semibold">How it works</h2>
         <ol className="space-y-2">
           {content.howItWorks.map((step, i) => (
             <li key={i} className="flex gap-3 text-navy-600 dark:text-ink-300 leading-relaxed">
@@ -62,7 +62,7 @@ export function ToolArticle({ content, toolName }: { content: ToolArticleContent
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-2xl font-semibold">Worked examples</h2>
+        <h2 className="text-lg sm:text-xl font-semibold">Worked examples</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {content.examples.map((ex, i) => (
             <SoftCard key={i}>
@@ -74,7 +74,7 @@ export function ToolArticle({ content, toolName }: { content: ToolArticleContent
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-2xl font-semibold">Common mistakes</h2>
+        <h2 className="text-lg sm:text-xl font-semibold">Common mistakes</h2>
         <ul className="space-y-2">
           {content.mistakes.map((m, i) => (
             <li key={i} className="flex gap-3 text-navy-600 dark:text-ink-300 leading-relaxed">
@@ -86,7 +86,7 @@ export function ToolArticle({ content, toolName }: { content: ToolArticleContent
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-2xl font-semibold">Tips to get accurate results</h2>
+        <h2 className="text-lg sm:text-xl font-semibold">Tips to get accurate results</h2>
         <ul className="space-y-2">
           {content.tips.map((t, i) => (
             <li key={i} className="flex gap-3 text-navy-600 dark:text-ink-300 leading-relaxed">
@@ -98,7 +98,7 @@ export function ToolArticle({ content, toolName }: { content: ToolArticleContent
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-2xl font-semibold">Frequently asked questions</h2>
+        <h2 className="text-lg sm:text-xl font-semibold">Frequently asked questions</h2>
         <div className="space-y-3">
           {content.faqs.map((f, i) => (
             <details key={i} className="group rounded-2xl border border-navy-100 dark:border-white/10 p-4 open:bg-navy-50/60 dark:open:bg-white/[0.03]">
@@ -114,7 +114,7 @@ export function ToolArticle({ content, toolName }: { content: ToolArticleContent
 
       {content.related.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-2xl font-semibold">Related tools</h2>
+          <h2 className="text-lg sm:text-xl font-semibold">Related tools</h2>
           <div className="flex flex-wrap gap-2">
             {content.related.map((r) => (
               <Link

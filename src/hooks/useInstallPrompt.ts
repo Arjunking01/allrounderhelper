@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  CONFIGURED_ANDROID_APK_URL,
+  LATEST_ANDROID_VERSION_CODE,
+  LOCAL_FALLBACK_APK_PATH,
+  detectAndroidNativeApp,
+} from '@/config/appRelease';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -6,6 +12,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const SESSION_DISMISS_KEY = 'ar-install-banner-session-dismissed';
+const SESSION_UPDATE_DISMISS_KEY = 'ar-apk-update-banner-dismissed';
 
 function isRunningStandalone(): boolean {
   if (typeof window === 'undefined') return false;
@@ -18,13 +25,19 @@ function isRunningStandalone(): boolean {
 }
 
 /**
- * Captures the browser's `beforeinstallprompt` event so we can show a branded
- * ALLROUNDER HELPER install popup with the app logo. Dismissal is session-only so
- * the install button remains available on future visits until the user actually
- * installs the app.
+ * Unified app install & native Android update hook.
+ *
+ * - On browsers (Chrome / Edge / Android): ALWAYS uses Chrome's instant 1-tap
+ *   `beforeinstallprompt` (WebAPK) so tapping "Install App" installs ALLROUNDER HELPER
+ *   directly onto the home screen as an app — NEVER downloading a raw `.apk` file.
+ * - Inside the optional installed Android Companion APK: hides the install banner
+ *   completely, streams all web updates live from Vercel automatically, and only
+ *   shows an in-place "Update App" banner if a newer native `versionCode` is published.
  */
 export function useInstallPrompt() {
+  const androidApp = useMemo(() => detectAndroidNativeApp(), []);
   const [deferredEvent, setDeferredEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  const [resolvedApkUrl, setResolvedApkUrl] = useState<string>(CONFIGURED_ANDROID_APK_URL);
   const [dismissed, setDismissed] = useState(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -33,10 +46,40 @@ export function useInstallPrompt() {
       return false;
     }
   });
-  const [installed, setInstalled] = useState(() => isRunningStandalone());
+  const [updateDismissed, setUpdateDismissed] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem(SESSION_UPDATE_DISMISS_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [installed, setInstalled] = useState(() => isRunningStandalone() || androidApp.isNativeApp);
+
+  // Only check for a hosted APK update URL when running inside an outdated native Android APK.
+  useEffect(() => {
+    if (CONFIGURED_ANDROID_APK_URL || !androidApp.isNativeApp) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(LOCAL_FALLBACK_APK_PATH, { method: 'HEAD', cache: 'no-store' });
+        const contentType = res.headers.get('content-type') || '';
+        if (!cancelled && res.ok && !contentType.includes('text/html')) {
+          setResolvedApkUrl(LOCAL_FALLBACK_APK_PATH);
+        }
+      } catch {
+        // Ignore if no local APK is hosted.
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [androidApp.isNativeApp]);
 
   useEffect(() => {
-    if (isRunningStandalone()) {
+    if (isRunningStandalone() || androidApp.isNativeApp) {
       setInstalled(true);
       return;
     }
@@ -54,7 +97,26 @@ export function useInstallPrompt() {
       window.removeEventListener('beforeinstallprompt', onPrompt);
       window.removeEventListener('appinstalled', onInstalled);
     };
-  }, []);
+  }, [androidApp.isNativeApp]);
+
+  const updateAvailable = Boolean(
+    androidApp.isNativeApp &&
+      androidApp.versionCode !== null &&
+      androidApp.versionCode < LATEST_ANDROID_VERSION_CODE &&
+      resolvedApkUrl &&
+      !updateDismissed
+  );
+
+  const triggerApkUpdate = useCallback(() => {
+    if (!resolvedApkUrl || typeof document === 'undefined') return;
+    const link = document.createElement('a');
+    link.href = resolvedApkUrl;
+    link.download = 'ALLROUNDER-HELPER.apk';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }, [resolvedApkUrl]);
 
   const promptInstall = useCallback(async () => {
     if (!deferredEvent) return;
@@ -75,9 +137,21 @@ export function useInstallPrompt() {
     }
   }, []);
 
+  const dismissUpdate = useCallback(() => {
+    setUpdateDismissed(true);
+    try {
+      window.sessionStorage.setItem(SESSION_UPDATE_DISMISS_KEY, '1');
+    } catch {
+      // ignore
+    }
+  }, []);
+
   return {
-    canInstall: !!deferredEvent && !dismissed && !installed,
+    canInstall: !dismissed && !installed && !!deferredEvent,
+    updateAvailable,
     promptInstall,
+    triggerUpdate: triggerApkUpdate,
     dismiss,
+    dismissUpdate,
   };
 }

@@ -51,7 +51,10 @@ export default defineConfig({
         },
       },
       workbox: {
-        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff2}'],
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,webp,gif,ico,woff2}'],
         importScripts: ['/sw-notifications.js'],
         // Any request whose navigation should hit a real static file on the
         // server (not the SPA shell) must be excluded here. Without this,
@@ -63,6 +66,7 @@ export default defineConfig({
         navigateFallbackDenylist: [
           /^\/api/,
           /^\/share-pdf$/,
+          /^\/__native_pdf__$/,
           /^\/sitemap\.xml$/,
           /^\/robots\.txt$/,
           /^\/ads\.txt$/,

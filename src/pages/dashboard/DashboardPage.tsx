@@ -1,12 +1,13 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  LayoutDashboard, Star, Clock, CheckSquare, StickyNote, Target, Hourglass,
+  BookOpen, LayoutDashboard, Star, Clock, CheckSquare, StickyNote, Target, Hourglass,
   Timer as TimerIcon, FileCheck2, ArrowRight, Search, Flame,
-  Plus, Quote as QuoteIcon, Pin, CalendarDays, Sparkles, Focus,
+  Plus, Quote as QuoteIcon, Pin, Sparkles, Focus,
 } from 'lucide-react';
 import { Seo } from '@/components/Seo';
-import { Logo } from '@/components/ui/Logo';
+import { FlameCharacter, type FlameMood } from '@/components/FlameCharacter';
+import { useAttendanceTracker } from '@/features/academic/logic/attendanceTrackerStore';
 import { Card, SoftCard } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
@@ -44,17 +45,19 @@ function todayKey(d: Date = new Date()) {
 }
 
 const QUICK_ACTIONS = [
-  { label: 'Plan my day', href: '/productivity/plan-my-day', icon: Sparkles },
-  { label: 'New task', href: '/productivity/todo-list', icon: CheckSquare },
-  { label: 'New note', href: '/productivity/notes', icon: StickyNote },
-  { label: 'Start focus session', href: '/productivity/focus-mode', icon: TimerIcon },
-  { label: 'New goal', href: '/productivity/goal-tracker', icon: Target },
-  { label: 'Open calendar', href: '/productivity/calendar', icon: CalendarDays },
-  { label: 'Ask AI Assistant', href: '/ai-assistant', icon: Sparkles },
+  { label: 'PDF Reader', href: '/document-tools/pdf-reader', icon: BookOpen },
+  { label: 'Attendance', href: '/academic-tools/attendance-calculator', icon: CheckSquare },
+  { label: 'Habit Streak', href: '/productivity/habit-tracker', icon: Flame },
+  { label: 'Exam Countdown', href: '/productivity/exam-countdown', icon: Hourglass },
+  { label: 'Focus Mode', href: '/productivity/focus-mode', icon: TimerIcon },
+  { label: 'New Task', href: '/productivity/todo-list', icon: CheckSquare },
+  { label: 'New Note', href: '/productivity/notes', icon: StickyNote },
+  { label: 'Ask AI', href: '/ai-assistant', icon: Sparkles },
 ];
 
 export default function DashboardPage() {
   const [tasks] = useLocalStorage<Task[]>('ar-todo-tasks', []);
+  const { state: attendance } = useAttendanceTracker();
   const [notes] = useLocalStorage<Note[]>('ar-notes', []);
   const [goals] = useLocalStorage<Goal[]>('ar-goals', []);
   const [exams] = useLocalStorage<CountdownExam[]>('ar-exam-countdowns', []);
@@ -71,6 +74,13 @@ export default function DashboardPage() {
   const dashboardGreeting = getGreeting(displayName).text;
   const recentConversations = useRecentConversations(5);
   const nextAction = useWhatNext();
+  const [flameReactionIdx, setFlameReactionIdx] = useState(0);
+  const FLAME_REACTIONS = [
+    'Tap any tool below to earn today’s focus momentum!',
+    'One 25-min sprint today beats cramming tomorrow.',
+    'Keep your study Flame burning — check off a habit!',
+    'Need a fast recap? Open notes in PDF Reader + AI Summary.',
+  ];
 
   const allItems = useMemo(() => getAllSearchableItems(), []);
   const favoriteItems = useMemo(
@@ -119,7 +129,16 @@ export default function DashboardPage() {
   });
   const earnedCount = achievements.filter((a) => a.earned).length;
 
-  const hasAnyData = tasks.length > 0 || notes.length > 0 || goals.length > 0 || exams.length > 0 || assignments.length > 0 || favorites.length > 0 || recentVisits.length > 0;
+  const flameMood: FlameMood =
+    nextAction.kind === 'overdue'
+      ? 'streak-risk'
+      : bestStreak >= 3 || completedTasks.length > 0
+        ? 'celebrate'
+        : activeTasks.length > 0
+          ? 'nudge'
+          : 'study';
+
+  const hasAnyData = tasks.length > 0 || notes.length > 0 || goals.length > 0 || exams.length > 0 || assignments.length > 0 || attendance.subjects.length > 0 || favorites.length > 0 || recentVisits.length > 0;
 
   return (
     <div className="noise-bg min-h-[70vh]">
@@ -128,11 +147,22 @@ export default function DashboardPage() {
       {/* Welcome header */}
       <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-4 pb-4 sm:pt-6 sm:pb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Logo size={48} className="shrink-0" />
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-semibold">{dashboardGreeting}</h1>
-            <p className="text-navy-500 dark:text-ink-400 text-sm">
+          <button
+            type="button"
+            onClick={() => setFlameReactionIdx((i) => (i + 1) % FLAME_REACTIONS.length)}
+            aria-label="Tap Flame for a study boost"
+            className="shrink-0 focus:outline-none"
+          >
+            <FlameCharacter mood={flameMood} interactive className="h-28 w-28 sm:h-32 sm:w-32" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-3xl font-semibold leading-tight">{dashboardGreeting}</h1>
+            <p className="text-navy-500 dark:text-ink-400 text-xs sm:text-sm">
               {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+            </p>
+            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 border border-orange-400/20 px-2.5 py-0.5 text-[11px] font-medium text-orange-600 dark:text-orange-300">
+              <Flame size={11} className="shrink-0" />
+              <span className="truncate">{FLAME_REACTIONS[flameReactionIdx]}</span>
             </p>
           </div>
         </div>
@@ -144,11 +174,11 @@ export default function DashboardPage() {
         </button>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 pb-24 space-y-5">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pb-6 sm:pb-10 space-y-4">
         {/* Quick actions */}
         <div className="flex flex-wrap gap-2">
           {QUICK_ACTIONS.map((a) => (
-            <Link key={a.href} to={a.href} className="flex items-center gap-1.5 rounded-full border border-navy-200 dark:border-white/10 px-3.5 py-2 text-sm font-medium hover:border-electric-500 hover:text-electric-500 transition-colors">
+            <Link key={a.href} to={a.href} className="flex items-center gap-1.5 rounded-full border border-navy-200 dark:border-white/10 px-3 py-1.5 text-xs font-medium hover:border-electric-500 hover:text-electric-500 transition-colors">
               <Plus size={13} /> {a.label}
             </Link>
           ))}
@@ -156,7 +186,24 @@ export default function DashboardPage() {
 
         {!hasAnyData ? (
           <Card>
-            <EmptyState icon={LayoutDashboard} title="Your dashboard is ready to fill up" description="Use a few tools around the site and your recent activity, favorites, and progress will show up here automatically." />
+            <EmptyState icon={LayoutDashboard} title="Start your study workspace" description="Pick any high-impact tool below — your recent tools, streaks, exams, and goals will automatically populate here." />
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {[
+                { title: 'PDF Reader', desc: 'Ad-free fullscreen & AI summary', href: '/document-tools/pdf-reader' },
+                { title: 'Exam Countdown', desc: 'Track mid & final exam dates', href: '/productivity/exam-countdown' },
+                { title: 'Habit Tracker', desc: 'Build your daily Flame streak', href: '/productivity/habit-tracker' },
+                { title: 'CGPA Calculator', desc: 'Calculate semester & overall GPA', href: '/academic-tools/cgpa-calculator' },
+              ].map((starter) => (
+                <Link
+                  key={starter.href}
+                  to={starter.href}
+                  className="rounded-2xl border border-navy-200/70 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] p-3.5 hover:border-[#168cff]/50 transition-all"
+                >
+                  <p className="text-xs font-semibold text-navy-900 dark:text-white">{starter.title}</p>
+                  <p className="mt-0.5 text-[11px] text-navy-500 dark:text-[#9298a8]">{starter.desc}</p>
+                </Link>
+              ))}
+            </div>
           </Card>
         ) : (
           <>

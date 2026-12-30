@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Hourglass, Plus, Trash2, Bell, BellOff } from 'lucide-react';
 import { ProductivityToolLayout } from '@/components/ProductivityToolLayout';
+import { FlameCharacter } from '@/components/FlameCharacter';
 import { Card, SoftCard } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -63,7 +65,7 @@ function emptyDraft() {
 export default function ExamCountdownPage() {
   const [exams, setExams] = useLocalStorage<CountdownExam[]>('ar-exam-countdowns', []);
   const [draft, setDraft] = useState(emptyDraft());
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(() => exams.length === 0);
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
   const notifTimeouts = useRef(new Map<string, number>());
 
@@ -120,6 +122,9 @@ export default function ExamCountdownPage() {
     }
   }
 
+  const nextUpcoming = sorted.find((e) => daysRemaining(e.date) >= 0) ?? null;
+  const nextUpcomingDays = nextUpcoming ? daysRemaining(nextUpcoming.date) : null;
+
   return (
     <ProductivityToolLayout
       toolName={tool.name}
@@ -132,6 +137,32 @@ article={article}
       headerActions={<Button icon={<Plus size={16} />} onClick={() => setFormOpen((v) => !v)}>Add exam</Button>}
     >
       <Card>
+        {nextUpcoming && nextUpcomingDays !== null && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#168cff]/25 bg-gradient-to-r from-orange-500/[0.08] via-[#168cff]/[0.06] to-transparent px-3.5 py-2.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <FlameCharacter
+                mood={nextUpcomingDays <= 7 ? 'focus' : 'study'}
+                interactive className="h-20 w-20 sm:h-24 sm:w-24 shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-navy-900 dark:text-white truncate">
+                  Next up: {nextUpcoming.name} ({nextUpcomingDays === 0 ? 'Today!' : `${nextUpcomingDays}d left`})
+                </p>
+                <p className="text-xs text-navy-600 dark:text-[#b7bfd3] leading-snug">
+                  {nextUpcomingDays <= 7
+                    ? 'Crunch time — lock in a distraction-free 25-minute Focus sprint now.'
+                    : 'Steady daily sprints beat last-minute cramming. Ready to revise?'}
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/productivity/focus-mode?preset=25"
+              className="inline-flex min-h-[38px] shrink-0 items-center rounded-xl bg-gradient-to-br from-[#2699ff] to-[#0878ed] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:brightness-110 transition-all"
+            >
+              Start 25m Focus →
+            </Link>
+          </div>
+        )}
         {notifPermission !== 'unsupported' && (
           <SoftCard className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm text-navy-600 dark:text-ink-300 min-w-0">
@@ -173,13 +204,13 @@ article={article}
               const days = daysRemaining(exam.date);
               return (
                 <SoftCard key={exam.id} className="relative">
-                  <button onClick={() => removeExam(exam.id)} aria-label="Remove exam" className="absolute top-3 right-3 text-navy-400 hover:text-red-500">
-                    <Trash2 size={14} />
+                  <button type="button" onClick={() => removeExam(exam.id)} aria-label="Remove exam" className="absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-lg text-navy-400 hover:bg-red-500/10 hover:text-red-500 transition-colors">
+                    <Trash2 size={15} />
                   </button>
                   <span className={clsx('inline-block text-[11px] font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 mb-3', PRIORITY_STYLES[exam.priority])}>
                     {exam.priority}
                   </span>
-                  <p className="font-semibold">{exam.name}</p>
+                  <p className="font-semibold pr-8">{exam.name}</p>
                   {exam.subject && <p className="text-sm text-navy-500 dark:text-ink-500">{exam.subject}</p>}
                   <p className="text-3xl font-display font-semibold text-gradient-brand mt-4">
                     {days > 0 ? `${days}d` : days === 0 ? 'Today' : 'Passed'}

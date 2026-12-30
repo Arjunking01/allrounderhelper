@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Copy, Info, User, RotateCw, Pencil, Trash2, Quote, Pin, Share2, Check, X, AlertCircle, FileWarning, MoreHorizontal, ChevronsDown } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Copy, Info, User, RotateCw, Pencil, Trash2, Quote, Pin, Share2, Check, X, AlertCircle, FileWarning, MoreHorizontal, ChevronsDown, ShieldCheck, ArrowUpRight, RotateCcw } from 'lucide-react';
 import aiAvatar from '@/assets/ai-character/allrounder-ai-avatar.png';
 import { clsx } from '@/lib/utils/clsx';
 import { AiFlameAvatar } from './AiFlameAvatar';
@@ -9,6 +10,7 @@ import { usePreferencesStore } from '@/lib/store/preferences';
 import { copyToClipboard } from '@/lib/clipboard';
 import { estimateTokens } from '../logic/useConversations';
 import type { ChatMessage } from '../logic/aiTypes';
+import { executeLocalAgentAction, extractAgentActions, isMessageAgentApplied, markMessageAgentApplied, stripAgentActionBlocks, type ExecutedAgentResult } from '../logic/localAgentActions';
 
 interface Props {
   message: ChatMessage;
@@ -65,6 +67,33 @@ export function ChatMessageBubble({ message, canRegenerate, isGenerating, onEdit
   const [showMoreActions, setShowMoreActions] = useState(false);
   const isUser = message.role === 'user';
   const [editing, setEditing] = useState(false);
+  const [agentResults, setAgentResults] = useState<ExecutedAgentResult[]>([]);
+  const [agentUndone, setAgentUndone] = useState(false);
+
+  const detectedActions = useMemo(
+    () => (message.role === 'assistant' ? extractAgentActions(message.content) : []),
+    [message.role, message.content]
+  );
+
+  const visibleMarkdown = useMemo(
+    () => (message.role === 'assistant' ? stripAgentActionBlocks(message.content) : message.content),
+    [message.role, message.content]
+  );
+
+  useEffect(() => {
+    if (message.role !== 'assistant' || message.isStreaming || detectedActions.length === 0) return;
+    if (isMessageAgentApplied(message.id)) return;
+    markMessageAgentApplied(message.id);
+    const executed: ExecutedAgentResult[] = [];
+    for (const act of detectedActions) {
+      const res = executeLocalAgentAction(act);
+      if (res) executed.push(res);
+    }
+    if (executed.length > 0) {
+      setAgentResults(executed);
+      setAgentUndone(false);
+    }
+  }, [message.id, message.role, message.isStreaming, detectedActions]);
   const [draft, setDraft] = useState(message.content);
 
   if (message.isSystemNotice && !message.isError) {
@@ -161,7 +190,80 @@ export function ChatMessageBubble({ message, canRegenerate, isGenerating, onEdit
                 ))}
               </div>
             )}
-            <div className="max-w-full overflow-x-auto"><MarkdownRenderer source={message.content} /></div>
+            <div className="max-w-full overflow-x-auto"><MarkdownRenderer source={visibleMarkdown} /></div>
+            {message.role === 'assistant' && !message.isStreaming && detectedActions.length > 0 && (
+              <div className="mt-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                    <ShieldCheck size={15} className="shrink-0" />
+                    <span>
+                      {agentUndone
+                        ? 'Agent changes reverted'
+                        : agentResults[0]?.headline || 'Double-checked & saved on your device'}
+                    </span>
+                  </div>
+                  {agentResults.length > 0 && !agentUndone && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        agentResults.forEach((r) => r.undo());
+                        setAgentUndone(true);
+                        showToast('Reverted local agent changes');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 px-2 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
+                    >
+                      <RotateCcw size={11} />
+                      Undo
+                    </button>
+                  )}
+                </div>
+                {agentResults[0]?.details && agentResults[0].details.length > 0 && !agentUndone && (
+                  <p className="mt-1 text-[11px] text-emerald-800/90 dark:text-emerald-200/90">
+                    {agentResults[0].details.join(' · ')}
+                  </p>
+                )}
+                {agentResults[0]?.appliedSubjects && agentResults[0].appliedSubjects.length > 0 && !agentUndone && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {agentResults[0].appliedSubjects.slice(0, 8).map((s) => (
+                      <span
+                        key={s.id}
+                        className="rounded-lg border border-emerald-500/25 bg-white/70 px-2 py-0.5 text-[11px] font-medium text-navy-800 dark:bg-navy-900/60 dark:text-ink-100"
+                      >
+                        {s.name}
+                        {s.days.length > 0 ? ` (${s.days.join(', ')})` : ''}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <Link
+                    to={agentResults[0]?.linkTo || (detectedActions[0].type === 'add_exam_countdowns' ? '/productivity/exam-countdown' : '/academic-tools/attendance-calculator')}
+                    className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-500"
+                  >
+                    {agentResults[0]?.linkLabel || (detectedActions[0].type === 'add_exam_countdowns' ? 'Open Exam Countdown' : 'Open Attendance Tracker')}
+                    <ArrowUpRight size={12} />
+                  </Link>
+                  {agentUndone && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const reApplied: ExecutedAgentResult[] = [];
+                        for (const act of detectedActions) {
+                          const res = executeLocalAgentAction(act);
+                          if (res) reApplied.push(res);
+                        }
+                        setAgentResults(reApplied);
+                        setAgentUndone(false);
+                        showToast('Re-applied to your device');
+                      }}
+                      className="rounded-xl border border-emerald-500/35 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+                    >
+                      Re-apply
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             {message.isStreaming && <span className="inline-block w-1.5 h-4 bg-electric-500 animate-pulse ml-0.5 align-middle" aria-hidden="true" />}
             {/* PHASE 2 — the truncated/unknown-completion caveat and the real Continue action
              *  both live here, driven entirely by persisted metadata (never baked into

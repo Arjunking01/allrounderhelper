@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { clsx } from '@/lib/utils/clsx';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { isNotificationSupported, requestNotificationPermission, showAppNotification } from '@/services/notificationService';
+import { isNotificationSupported, requestNotificationPermission, scheduleBackgroundTimerNotification, showAppNotification } from '@/services/notificationService';
 import { getProductivityToolBySlug } from '@/data/productivityRegistry';
 import { useCalendarEvents, calendarEventMeta, type CalendarEvent } from '../logic/calendarEvents';
 import { monthGrid, weekDates, dateKey, addDays, addMonths, isSameMonth, isToday } from '../logic/calendarDateUtils';
@@ -97,6 +97,14 @@ export default function CalendarPage() {
       const eventTime = new Date(`${e.date}T${e.time}:00`).getTime();
       const delay = eventTime - Date.now();
       if (delay <= 0 || delay > 24 * 60 * 60 * 1000) continue;
+      void scheduleBackgroundTimerNotification({
+        id: `cal-${e.id}`,
+        fireAt: eventTime,
+        title: e.title,
+        body: `${calendarEventMeta(e.type).label} scheduled for ${e.time}`,
+        tag: `ar-cal-${e.id}`,
+        url: '/productivity/calendar',
+      });
       timers.push(setTimeout(() => {
         void showAppNotification({
           title: e.title,

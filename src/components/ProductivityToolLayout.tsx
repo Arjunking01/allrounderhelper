@@ -67,7 +67,7 @@ export function ProductivityToolLayout({
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 sm:px-6 pb-20">{children}</main>
+      <main className="mx-auto max-w-5xl px-4 sm:px-6 pb-6 sm:pb-10">{children}</main>
 
       {article && (
         <div className="mx-auto max-w-5xl px-4 sm:px-6 border-t border-navy-100 dark:border-white/10">

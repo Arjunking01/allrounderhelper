@@ -65,7 +65,7 @@
   }
   :root.dark { color-scheme: dark; }
 
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; overscroll-behavior-y: none; }
 
   body {
     @apply bg-white text-navy-900 dark:bg-navy-950 dark:text-ink-100;

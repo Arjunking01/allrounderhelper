@@ -195,7 +195,9 @@ export function buildPdfSummaryMessages(
         'You are an expert academic and technical PDF summarizer inside an Adobe Acrobat-style reader. ' +
         'Produce a crisp, structured, scannable Markdown summary grounded strictly in the provided PDF text. ' +
         'Always cite page numbers inline like (p. 14) whenever referencing a specific concept, definition, or figure. ' +
-        'Never invent facts not present in the excerpt.',
+        'DOUBLE-CHECK BEFORE FINALIZING: silently verify every formula, number, definition, and page citation against the ' +
+        'provided PDF excerpt, fix any mismatch, never invent facts not present in the excerpt, and explicitly note if any ' +
+        'pages appear scanned or missing text.',
     },
     {
       role: 'user',
