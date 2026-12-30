@@ -42,11 +42,11 @@ export function ProductivityToolLayout({
         path={path}
         jsonLd={article ? [breadcrumbJsonLd(crumbs, SITE_URL), faqJsonLd(article.faqs)] : breadcrumbJsonLd(crumbs, SITE_URL)}
       />
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-8">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-3 sm:pt-6">
         <Breadcrumbs items={crumbs} />
       </div>
 
-      <header className="mx-auto max-w-5xl px-4 sm:px-6 pt-8 pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <header className="mx-auto max-w-5xl px-4 sm:px-6 pt-3 pb-4 sm:pt-6 sm:pb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}

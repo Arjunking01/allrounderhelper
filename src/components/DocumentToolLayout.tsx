@@ -49,11 +49,11 @@ export function DocumentToolLayout({
         path={path}
         jsonLd={article ? [breadcrumbJsonLd(crumbs, SITE_URL), faqJsonLd(article.faqs)] : breadcrumbJsonLd(crumbs, SITE_URL)}
       />
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-8">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-3 sm:pt-6">
         <Breadcrumbs items={crumbs} />
       </div>
 
-      <header className="mx-auto max-w-5xl px-4 sm:px-6 pt-8 pb-6">
+      <header className="mx-auto max-w-5xl px-4 sm:px-6 pt-3 pb-4 sm:pt-6 sm:pb-5">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="flex items-center gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl gradient-brand text-white shadow-lg shadow-electric-500/20">
             <Icon size={22} />

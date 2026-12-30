@@ -2,7 +2,85 @@
 
 Runtime Readiness, Verification Preparation & Controlled Validation
 
-## Environment status (re-checked this session, not assumed)
+## 2026-11-15 update — M1 integration certification, M2 same-session reliability
+
+Scenario-by-scenario results, as the master brief for this round required:
+
+| M1 scenario | Status | Evidence |
+|---|---|---|
+| 1. Reload and Retry | **Integration-tested at the `buildProviderMessages` boundary** | `attachmentRetryIntegration.test.ts`, test 1: reloaded image → no `images` field, honest notice, text preserved |
+| 2. Reload and Edit+Regenerate | **Same boundary, same evidence as #1** | Edit+Regenerate calls the same `buildProviderMessages` rebuild as Retry (confirmed by reading `AiAssistantPage.tsx` line ~707) — not separately tested because it is, by inspection, the same code path with a different trigger, not a distinct implementation |
+| 3. Reload and Continue | **Integration-tested** | `attachmentRetryIntegration.test.ts`, test 2: a two-message (user image + truncated assistant reply) conversation, reloaded, confirms the rebuilt payload still omits the image and preserves the partial assistant text |
+| 4. Text-only attachment after reload | **Integration-tested** | `attachmentRetryIntegration.test.ts`, test 3: extracted text sent correctly, no false expired notice |
+| 5. Multiple attachments (image + text + scanned PDF) | **Integration-tested** | `attachmentRetryIntegration.test.ts`, test 4: only text sent after reload, notice names both expired kinds without implicating the text |
+| **Not done**: clicking the actual Retry/Edit/Continue buttons in a mounted `AiAssistantPage`; the UI's toast rendering itself; routing/fallback across providers | — | See "what was deliberately not attempted" below |
+
+| M2 scenario | Status | Evidence |
+|---|---|---|
+| 1-4. Same-session retry/edit/continue, image still available | **Integration-tested (contrast case)** | `attachmentPersistence.test.ts` / `attachmentRetryIntegration.test.ts` M2 contrast test: no reload → image genuinely still sent, no false notice |
+| 5-8. Switch conversations, confirm correct association | **Tested** | `attachmentPersistence.test.ts`, new test: two conversations' attachments never cross-contaminate |
+| 9-14. Multiple attachments, removal, re-upload, stale FileReader/race conditions | **Component-tested directly against the real code** | `attachmentBarSameSession.test.tsx`, 5 tests: real file upload, real FileReader completion, concurrent uploads resolve to distinct correct bytes, removal doesn't affect siblings, removal-before-resolution doesn't resurrect, re-upload after removal gets a fresh id |
+
+**What was deliberately not attempted, and why:** a full `render(<AiAssistantPage />)` test. That
+component is 1,254 lines with providers, daily limits, speech-to-text, image generation, and
+onboarding all wired together — convincingly mocking enough of it to click a real "Retry" button
+and watch a real toast appear would be a large, separate effort, and a rushed version of it risks
+passing for reasons unrelated to what it's meant to prove. The chosen alternative —
+`buildProviderMessages`, confirmed by reading the actual call sites to be the real function all
+four user actions rebuild from — is a deliberate, named trade-off per the brief's own permission
+to "test the narrowest real component boundary that preserves the behavior being verified," not an
+oversight.
+
+## 2026-11-14 update — this session has real network, npm, and a real browser (unlike the session below)
+
+Everything in the rest of this file was written under the environment constraints described
+right below (no network, no `node_modules`, no browser). Those constraints no longer apply —
+this session has working `npm ci`, a real Vitest run, and a real headless Chromium
+(system-installed, not this project's own dependency). This does **not** mean M1–M7 are now
+complete; it means some of what the file below calls "ENVIRONMENT BLOCKED" could actually be
+attempted, and was, as far as scope allowed this round.
+
+**M1 — real automated test coverage added (new, was zero):** `tests/attachmentPersistence.test.ts`,
+12 tests. Covers `expiredAttachmentNotice`'s pure logic (image expired, scanned-doc expired via
+`hadRasterizedPages`, mixed messages, text-only never expires) directly, AND the real
+persist-then-reload cycle at the hook level: a real `useConversations()` instance appends a
+message with a real image attachment, a **second, freshly-mounted** `useConversations()` instance
+(same localStorage, no shared React state — this is what an actual page reload does) confirms the
+image's `dataUrl`/`previewUrl` are gone but `name`/`type`/`hadRasterizedPages` survive, and that
+`expiredAttachmentNotice` correctly flags it. This closes the specific gap Step 1 below identified
+as SOURCE VERIFIED but not RUNTIME VERIFIED for the reload path. It does **not** cover the
+browser-level M1 procedure in Step 3 below (actually clicking Retry/Edit+Regenerate/Continue in
+the real `AiAssistantPage` UI with a real or mocked provider) — that remains undone; see "What was
+deliberately NOT re-done this round" below.
+
+**M4 — partial, security-focused, not the full routing/failover matrix:** confirmed every
+currently-registered provider (`Cerebras`, `Mistral`, `OpenAI`, `OpenRouter`, `VercelGateway`,
+`Xai`, `Zai`, `Gemini`, `Cloudflare`) uses `mode: 'proxy'` — requests go to a same-origin
+`/api/ai/*` path, never directly to the provider with an embedded key. The architecture does
+support a `'direct'` (bring-your-own-key) mode, but nothing registered uses it, and its own type
+comment specifically forbids deriving the key from `import.meta.env`/`VITE_*` (build-time-baked
+secrets) — it's designed to only ever use a key the user typed into their own browser's state.
+Grepped the actual production `dist/` output for OpenAI/Gemini/etc. key-shaped strings and for the
+literal env var names appearing as leaked values: no matches. Also drove the real
+`/ai-assistant` page in real Chromium: sent a message with no backend running (`vite preview`
+serves static files only — it does not run the `/api/*` serverless functions, so no real provider
+was ever reached). Confirmed real, honest failure handling: the user's message was preserved (not
+silently dropped), saved to real conversation history, and a clear "The AI couldn't process this
+request... Retry" error appeared — matching M4's "a failed provider must not silently destroy the
+user's submitted message" requirement, under a real (if deliberately backend-less) condition.
+**Not done:** the actual multi-provider fallback chain, rate-limit/timeout/malformed-response
+handling, or anything requiring a real configured provider credential (none exist in this
+checkpoint).
+
+**M2, M3, M5, M6, M7 — not attempted this round**, for the same reason stated honestly rather than
+guessed at: this was already an very large session (Phase 1.8 finalization, Phase 3a real-browser
+certification, a dependency security fix) before M1/M4 were even started. Each of M2/M3/M5/M6/M7
+is its own substantial workstream — attempting all of them in the remaining scope of this same
+response would have meant shallow, unverified passes, which is exactly what this project's own
+`Do not mark a feature complete merely because its component exists` rule (see every phase
+document in this repo) exists to prevent.
+
+## Environment status (as of the session below — superseded above for this session's own work)
 
 Identical to Phase 8, independently re-verified:
 

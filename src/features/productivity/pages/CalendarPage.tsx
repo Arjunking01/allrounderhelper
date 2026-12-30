@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { clsx } from '@/lib/utils/clsx';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { isNotificationSupported, requestNotificationPermission, showAppNotification } from '@/services/notificationService';
 import { getProductivityToolBySlug } from '@/data/productivityRegistry';
 import { useCalendarEvents, calendarEventMeta, type CalendarEvent } from '../logic/calendarEvents';
 import { monthGrid, weekDates, dateKey, addDays, addMonths, isSameMonth, isToday } from '../logic/calendarDateUtils';
@@ -74,7 +75,7 @@ export default function CalendarPage() {
   const [cursor, setCursor] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(dateKey(new Date()));
   const [remindersEnabled, setRemindersEnabled] = useLocalStorage('ar-calendar-reminders', false);
-  const notificationsSupported = typeof window !== 'undefined' && 'Notification' in window;
+  const notificationsSupported = isNotificationSupported();
 
   async function toggleReminders() {
     if (remindersEnabled) {
@@ -82,11 +83,11 @@ export default function CalendarPage() {
       return;
     }
     if (!notificationsSupported) return;
-    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    const permission = await requestNotificationPermission();
     if (permission === 'granted') setRemindersEnabled(true);
   }
 
-  // Schedules a browser notification for each of today's upcoming timed events.
+  // Schedules a native Service Worker notification for each of today's upcoming timed events.
   useEffect(() => {
     if (!remindersEnabled || !notificationsSupported || Notification.permission !== 'granted') return;
     const today = dateKey(new Date());
@@ -97,7 +98,13 @@ export default function CalendarPage() {
       const delay = eventTime - Date.now();
       if (delay <= 0 || delay > 24 * 60 * 60 * 1000) continue;
       timers.push(setTimeout(() => {
-        new Notification(e.title, { body: `${calendarEventMeta(e.type).label} scheduled for ${e.time}`, tag: e.id });
+        void showAppNotification({
+          title: e.title,
+          body: `${calendarEventMeta(e.type).label} scheduled for ${e.time}`,
+          tag: `ar-cal-${e.id}`,
+          url: '/productivity/calendar',
+          category: 'calendar',
+        });
       }, delay));
     }
     return () => timers.forEach(clearTimeout);

@@ -5,6 +5,18 @@
 **Technology stack:** React 19, TypeScript, Vite, Tailwind CSS v4, Zustand, Framer Motion
 **Credits:** Built with Claude (Anthropic)
 
+## Release readiness as of 2026-11-10
+No deployment has been performed as part of this round — see CHANGELOG.md and TEST_REPORT.md for
+what was actually verified. In short: `npm ci`/`tsc -b`/`typecheck:api`/lint/build all pass for
+real, Vitest is 143/143, and the homepage mascot hero + onboarding tour + Ask AI positioning were
+checked against the real built app in real Chromium (not just the isolated harness) at four
+viewports in light and dark. **Not verified:** real device audio, the full responsive matrix
+beyond those four viewports, and production deployment itself (not attempted — this round's
+instructions explicitly did not authorize it). GitHub reconciliation (see PROJECT_HANDOFF.md)
+found the current working tree contains substantial work — the PDF-unlock feature, the mascot
+hero, and this round's fixes — that does not exist on either remote branch yet; pushing was not
+authorized and was not performed.
+
 ## Deployment steps (Vercel)
 This project targets **Vercel**, not Cloudflare Pages — `vercel.json` (SPA rewrite + security
 headers) and the `api/*.ts` Serverless/Edge Functions (contact form, AI provider proxies) only

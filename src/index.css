@@ -341,3 +341,393 @@
     display: none;
   }
 }
+
+/* ------------------------------------------------------------------------------------------
+   First-visit mascot welcome hero — FirstVisitWelcomeCard.tsx. Plain CSS on purpose: the
+   layout depends on viewport-unit fallbacks, a landscape media query and a rotated tail,
+   which read more clearly here than as long utility strings.
+
+   Mobile (default): one portrait column — speech bubble, then the mascot, then actions — in a
+   section sized to the first screen (100svh minus the 4rem sticky header; 100vh fallback for
+   browsers without svh). `min-height`, not `height`, so large text / short screens grow the
+   page instead of clipping anything.
+   Wide screens, and short landscape phones: two columns — mascot left, bubble + actions right.
+   ------------------------------------------------------------------------------------------ */
+@layer components {
+  .welcome-hero {
+    --wh-bubble-bg: #ffffff;
+    --wh-bubble-border: rgba(15, 23, 42, 0.12);
+    --wh-text: var(--color-navy-900);
+    --wh-muted: var(--color-navy-500);
+    --wh-chip-bg: rgba(255, 255, 255, 0.75);
+    --wh-chip-border: rgba(15, 23, 42, 0.16);
+    --wh-chip-text: var(--color-navy-700);
+    --wh-input-bg: #ffffff;
+    --wh-input-border: var(--color-navy-200);
+    --wh-shadow: 0 18px 40px -18px rgba(10, 14, 26, 0.35);
+
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 4rem);
+    min-height: calc(100svh - 4rem);
+    /* Bottom padding clears the fixed "Ask AI" button (bottom-right, ~4rem tall) so no
+       control at the end of the hero ever sits underneath it. */
+    padding: 0.75rem 1rem calc(4.5rem + env(safe-area-inset-bottom, 0px));
+    color: var(--wh-text);
+    background:
+      radial-gradient(60% 42% at 50% 62%, rgba(59, 109, 251, 0.16), transparent 70%),
+      radial-gradient(45% 30% at 85% 10%, rgba(139, 63, 251, 0.1), transparent 70%);
+  }
+  :root.dark .welcome-hero {
+    --wh-bubble-bg: #151b33;
+    --wh-bubble-border: rgba(255, 255, 255, 0.16);
+    --wh-text: var(--color-ink-100);
+    --wh-muted: var(--color-ink-300);
+    --wh-chip-bg: rgba(255, 255, 255, 0.06);
+    --wh-chip-border: rgba(255, 255, 255, 0.18);
+    --wh-chip-text: var(--color-ink-200);
+    --wh-input-bg: rgba(10, 14, 26, 0.7);
+    --wh-input-border: rgba(255, 255, 255, 0.16);
+    --wh-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.7);
+  }
+
+  .welcome-hero__inner {
+    flex: 1;
+    width: 100%;
+    max-width: 64rem;
+    margin: 0 auto;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(8.75rem, 1fr) auto;
+  }
+
+  /* Speech bubble — solid fill (so the tail, drawn as a rotated square with matching fill and
+     border, joins it seamlessly), bold greeting, short supporting copy. */
+  .welcome-hero__bubble {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    align-self: start;
+    position: relative;
+    width: 100%;
+    max-width: 34rem;
+    padding: 1rem 1.125rem;
+    border-radius: 1.5rem;
+    background: var(--wh-bubble-bg);
+    border: 1px solid var(--wh-bubble-border);
+    box-shadow: var(--wh-shadow);
+    text-align: left;
+  }
+  .welcome-hero__bubble::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -0.55rem;
+    width: 1rem;
+    height: 1rem;
+    background: var(--wh-bubble-bg);
+    border-right: 1px solid var(--wh-bubble-border);
+    border-bottom: 1px solid var(--wh-bubble-border);
+    border-bottom-right-radius: 0.2rem;
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .welcome-hero__title {
+    margin: 0;
+    font-size: clamp(1.375rem, 1.1rem + 1.6vw, 2rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere; /* a 40-character display name must wrap, never overflow */
+    text-wrap: balance;
+  }
+  .welcome-hero__message {
+    margin: 0.5rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .welcome-hero__support {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--wh-muted);
+  }
+
+  /* Mascot — the one existing character asset, shown whole. The wrapper gets its height from
+     the grid row (so it grows on tall screens, never below a floor). Inside it, the frame is
+     an exact SQUARE (aspect-ratio 1, capped by the wrapper's width and height) and the image
+     fills it, so the picture is never cropped or stretched and percentages map to the PNG's
+     own pixels. */
+  .welcome-hero__mascot {
+    grid-column: 1;
+    grid-row: 2;
+    position: relative;
+    justify-self: center;
+    align-self: center;
+    width: 100%;
+    height: 100%;
+    min-height: 8.75rem;
+    max-height: min(52svh, 30rem);
+    /* The frame's square would otherwise inflate the grid row to the full column width and
+       push the actions off the first screen; size containment makes the row's size depend only
+       on the grid (its 8.75rem floor and the leftover space), never on the picture. */
+    contain: size;
+  }
+  .welcome-hero__frame {
+    position: relative;
+    top: 50%;
+    display: block;
+    aspect-ratio: 1 / 1;
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0 auto;
+    transform: translateY(-50%);
+  }
+  /* Soft ground shadow under the feet — a gradient ellipse, not filter: drop-shadow (which is
+     expensive on a large image on phones, and gets cut by the image's clip-path). */
+  .welcome-hero__frame::before {
+    content: '';
+    position: absolute;
+    left: 27%;
+    width: 54%;
+    bottom: 0.5%;
+    height: 7%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(10, 14, 26, 0.3), rgba(10, 14, 26, 0));
+  }
+  .welcome-hero__img {
+    position: relative; /* paints above the shadow */
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    /* allrounder-ai-profile.png carries two stray, fully detached specks outside the character
+       (a thin orange sliver at x≈424-427 of 512 and a 13-pixel dot just under the feet) that
+       only become noticeable at hero size. The artwork is not modified: because the frame is
+       an exact square, the image is clipped to the character's real bounding region (the
+       character spans x 96-413, y 21-487 of 512; the clip keeps x<418, y<493). Replace the PNG
+       with a cleaned export and this clip-path can go. */
+    clip-path: inset(0 18.4% 3.9% 0);
+  }
+
+  .welcome-hero__actions {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: center;
+    width: 100%;
+    max-width: 26rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .welcome-hero__form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .welcome-hero__namefield { display: block; }
+  .welcome-hero__input {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.875rem;
+    border: 1px solid var(--wh-input-border);
+    background: var(--wh-input-bg);
+    color: var(--wh-text);
+    font-size: 1rem; /* 16px: anything smaller makes iOS Safari zoom the page on focus */
+  }
+  .welcome-hero__input::placeholder { color: var(--color-navy-400); }
+  .welcome-hero__input:focus { outline: none; border-color: var(--color-electric-500); box-shadow: 0 0 0 3px rgba(59, 109, 251, 0.25); }
+
+  .welcome-hero__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.75rem 1.25rem;
+    border: 0;
+    border-radius: 0.875rem;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 650;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--accent-from), var(--accent-to) 60%, var(--color-emerald-500));
+    box-shadow: 0 10px 24px -10px rgba(59, 109, 251, 0.6);
+    transition: filter 0.15s ease, transform 0.15s ease;
+  }
+  .welcome-hero__cta:hover { filter: brightness(1.08); }
+  .welcome-hero__cta:active { transform: scale(0.98); }
+
+  .welcome-hero__secondary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem 0.5rem;
+  }
+  .welcome-hero__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.875rem;
+    border-radius: 999px;
+    border: 1px solid var(--wh-chip-border);
+    background: var(--wh-chip-bg);
+    color: var(--wh-chip-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, opacity 0.15s ease;
+  }
+  .welcome-hero__chip:hover:not(:disabled) { background: rgba(59, 109, 251, 0.12); }
+  .welcome-hero__chip:disabled { opacity: 0.45; cursor: not-allowed; }
+  .welcome-hero__chip[data-on='true'] { color: var(--color-electric-600); }
+  :root.dark .welcome-hero__chip[data-on='true'] { color: var(--color-electric-400); }
+  .welcome-hero__state { font-weight: 500; opacity: 0.8; }
+  .welcome-hero__hint {
+    margin: 0;
+    text-align: center;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--wh-muted);
+  }
+
+  /* Short portrait phones (e.g. 360x640): spend the height on the mascot and the primary
+     action; the optional supporting line and privacy hint are still on the page one scroll
+     below, and nothing here is removed from tablets/desktop. */
+  @media (max-height: 700px) and (max-width: 1023px) and (orientation: portrait) {
+    .welcome-hero__support,
+    .welcome-hero__hint:not([role='status']) { display: none; }
+    .welcome-hero__message { font-size: 0.875rem; }
+    .welcome-hero__bubble { padding: 0.875rem 1rem; }
+  }
+
+  /* Tablet portrait (≥700px wide): more generous type, wider bubble. */
+  @media (min-width: 700px) {
+    .welcome-hero { padding-top: 1.5rem; }
+    .welcome-hero__bubble { padding: 1.5rem 1.75rem; max-width: 38rem; }
+    .welcome-hero__message { font-size: 1.0625rem; }
+    .welcome-hero__support { font-size: 0.9375rem; }
+    .welcome-hero__actions { max-width: 28rem; }
+  }
+
+  /* Two-column composition: desktop widths, and landscape phones with little height. The
+     bubble's tail moves to its left edge, pointing at the mascot. */
+  @media (min-width: 1024px), (orientation: landscape) and (min-width: 560px) and (max-height: 540px) {
+    .welcome-hero { padding-top: 1rem; padding-bottom: 4.5rem; }
+    .welcome-hero__inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      grid-template-rows: 1fr auto auto 1fr;
+      column-gap: clamp(1.5rem, 5vw, 5rem);
+      row-gap: 1rem;
+    }
+    .welcome-hero__mascot {
+      grid-column: 1;
+      grid-row: 1 / 5;
+      min-height: 10rem;
+      max-height: min(70svh, 34rem);
+    }
+    .welcome-hero__bubble {
+      grid-column: 2;
+      grid-row: 2;
+      justify-self: stretch;
+      align-self: end;
+      max-width: 40rem;
+    }
+    .welcome-hero__bubble::after {
+      left: -0.55rem;
+      top: 2.75rem;
+      bottom: auto;
+      border-right: 0;
+      border-bottom: 1px solid var(--wh-bubble-border);
+      border-left: 1px solid var(--wh-bubble-border);
+      border-bottom-right-radius: 0;
+      border-bottom-left-radius: 0.2rem;
+      transform: translateY(-50%) rotate(45deg);
+    }
+    .welcome-hero__actions {
+      grid-column: 2;
+      grid-row: 3;
+      justify-self: start;
+      align-self: start;
+      max-width: 30rem;
+    }
+    .welcome-hero__secondary { justify-content: flex-start; }
+    .welcome-hero__hint { text-align: left; }
+  }
+  @media (min-width: 1024px) {
+    .welcome-hero__title { font-size: clamp(2rem, 1.1rem + 1.5vw, 2.4rem); }
+    .welcome-hero__bubble { padding: 1.75rem 2rem; }
+    .welcome-hero__message { font-size: 1.125rem; }
+  }
+  /* Landscape phones: compact everything so the two columns fit a ~360px-tall viewport. */
+  @media (orientation: landscape) and (max-height: 540px) and (max-width: 1023px) {
+    .welcome-hero { padding-top: 0.75rem; }
+    .welcome-hero__bubble { padding: 0.75rem 1rem; }
+    .welcome-hero__title { font-size: 1.25rem; }
+    .welcome-hero__message { font-size: 0.8125rem; margin-top: 0.375rem; }
+    .welcome-hero__support { display: none; }
+  }
+}
+
+/* Floating UI never covers the immersive PDF reader, and bottom cards never stack on each other. */
+body[data-immersive-reader] [data-floating-ui],
+body:has([data-install-banner]) [data-optin-card],
+body:has([data-optin-card]) [data-ai-suggestion] {
+  display: none !important;
+}
+
+
+/* VisionOS / Apple-inspired compact glassmorphism surfaces (ALLROUNDER HELPER redesign) */
+body {
+  background-color: #f2f4f8;
+  background-image: radial-gradient(ellipse at 50% -24%, #dce8ff 0%, transparent 52%);
+  background-attachment: fixed;
+}
+html.dark body {
+  background-color: #050608;
+  background-image: radial-gradient(ellipse at 50% -24%, #14233d 0%, transparent 52%);
+}
+
+.glass-card-premium {
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(16, 24, 40, 0.09);
+  box-shadow: 0 12px 34px rgba(52, 64, 90, 0.08);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+html.dark .glass-card-premium {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.016));
+  border: 1px solid rgba(255, 255, 255, 0.095);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.44);
+}
+
+.glass-hero-surface {
+  background: linear-gradient(130deg, #dce6ff, #f6f8fd 68%, #ffffff);
+  border: 1px solid rgba(22, 140, 255, 0.16);
+  box-shadow: 0 16px 42px rgba(36, 56, 108, 0.10);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+html.dark .glass-hero-surface {
+  background: linear-gradient(130deg, #1b243f, #111521 65%, #13161f);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+
+.glass-dock {
+  background: rgba(236, 239, 246, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 12px 35px rgba(53, 65, 90, 0.22), inset 0 1px #ffffff;
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+}
+html.dark .glass-dock {
+  background: linear-gradient(145deg, rgba(41, 42, 46, 0.86), rgba(20, 22, 27, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72), inset 0 1px rgba(255, 255, 255, 0.12);
+}

@@ -1,419 +1,481 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, GraduationCap, ListTodo, FileText, Palette, Sparkles, Bot, Flame, History, CalendarClock, ClipboardList, Calculator, Timer } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Calculator,
+  CalendarClock,
+  Camera,
+  ClipboardList,
+  FileText,
+  Flame,
+  GraduationCap,
+  History,
+  ListTodo,
+  Palette,
+  Search,
+  Sparkles,
+  Target,
+  Timer,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import aiAvatar from '@/assets/ai-character/allrounder-ai-avatar.png';
-import { Seo, SITE_URL, SITE_NAME } from '@/components/Seo';
-import { Logo } from '@/components/ui/Logo';
 import { WelcomeBackCard } from '@/components/WelcomeBackCard';
-import { TiltCard } from '@/components/ui/TiltCard';
-import { academicTools } from '@/data/toolsRegistry';
+import { Seo, SITE_NAME } from '@/components/Seo';
+import { FirstVisitWelcomeCard } from '@/components/FirstVisitWelcomeCard';
+import { AffiliateRecommendationBar } from '@/features/affiliate/AffiliateRecommendationBar';
 import { useRecentToolsStore } from '@/hooks/useRecentTools';
 import { useProductivityInsights } from '@/hooks/useProductivityInsights';
+import { usePreferencesStore } from '@/lib/store/preferences';
+import { useCommandPaletteStore } from '@/lib/store/commandPalette';
+import { useMascotVoice } from '@/hooks/useMascotVoice';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { faqJsonLd } from '@/components/ToolArticle';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { getDailyQuote, getSmartStudyTip } from '@/data/flameCompanionData';
 import type { CountdownExam } from '@/features/productivity/logic/examCountdownTypes';
 import { daysRemaining } from '@/features/productivity/logic/examCountdownTypes';
-import { STATUS_LABEL, type Assignment } from '@/features/productivity/logic/assignmentTypes';
+import type { Assignment } from '@/features/productivity/logic/assignmentTypes';
 
-const CATEGORIES = [
-  { icon: GraduationCap, title: 'Academic Tools', desc: '14 calculators for grades, attendance, and study planning.', href: '/academic-tools', live: true },
-  { icon: ListTodo, title: 'Productivity', desc: 'Planners, trackers, and focus tools for daily momentum.', href: '/productivity', live: true },
-  { icon: FileText, title: 'Document Tools', desc: 'Merge, compress, and convert PDFs and images.', href: '/document-tools', live: true },
-  { icon: Palette, title: 'Creator Tools', desc: 'Thumbnail, title, and palette helpers for content creators.', href: '/creator-tools', live: true },
-];
-
-const PROBLEMS = [
-  { icon: CalendarClock, text: 'I have exams coming up', href: '/productivity/exam-countdown' },
-  { icon: ClipboardList, text: 'I have too many assignments', href: '/productivity/assignment-tracker' },
-  { icon: Calculator, text: 'I need to calculate my grades', href: '/academic-tools/cgpa-calculator' },
-  { icon: Timer, text: 'I can\u2019t focus right now', href: '/productivity/focus-mode' },
-  { icon: FileText, text: 'I need to work with a PDF or image', href: '/document-tools' },
-  { icon: Palette, text: 'I\u2019m creating content and need sizing/color tools', href: '/creator-tools' },
-  { icon: Bot, text: 'I\u2019m not sure where to start', href: '/ai-assistant' },
-];
-
-const WORKFLOWS = [
+const QUICK_ACCESS = [
   {
-    title: 'Exam week',
-    steps: [
-      { label: 'Exam Countdown', href: '/productivity/exam-countdown' },
-      { label: 'Study Planner', href: '/productivity/study-planner' },
-      { label: 'Study Hours', href: '/academic-tools/study-hours-calculator' },
-      { label: 'Focus Mode', href: '/productivity/focus-mode' },
-      { label: 'Pomodoro Timer', href: '/productivity/pomodoro-timer' },
-    ],
+    icon: BookOpen,
+    title: 'PDF Reader',
+    desc: 'Ad-free fullscreen & AI summary',
+    href: '/document-tools/pdf-reader',
+    accent: 'from-[#2699ff]/20 to-[#0878ed]/10 text-[#3ba0ff]',
   },
   {
-    title: 'Assignment week',
-    steps: [
-      { label: 'Assignment Tracker', href: '/productivity/assignment-tracker' },
-      { label: 'Deadline Calculator', href: '/academic-tools/deadline-calculator' },
-      { label: 'Focus Mode', href: '/productivity/focus-mode' },
-      { label: 'Notes', href: '/productivity/notes' },
-    ],
+    icon: Calculator,
+    title: 'CGPA Calculator',
+    desc: 'Semester & cumulative grades',
+    href: '/academic-tools/cgpa-calculator',
+    accent: 'from-violet-500/20 to-indigo-500/10 text-violet-400',
   },
   {
-    title: 'Semester setup',
-    steps: [
-      { label: 'Semester Planner', href: '/productivity/semester-planner' },
-      { label: 'SGPA Calculator', href: '/academic-tools/sgpa-calculator' },
-      { label: 'CGPA Calculator', href: '/academic-tools/cgpa-calculator' },
-      { label: 'Goal Tracker', href: '/productivity/goal-tracker' },
-    ],
+    icon: Timer,
+    title: 'Focus Mode',
+    desc: 'Distraction-free study sprints',
+    href: '/productivity/focus-mode',
+    accent: 'from-emerald-500/20 to-teal-500/10 text-emerald-400',
   },
   {
-    title: 'Creator workflow',
-    steps: [
-      { label: 'Resolution Calculator', href: '/creator-tools/resolution-calculator' },
-      { label: 'DPI Calculator', href: '/creator-tools/dpi-calculator' },
-      { label: 'Thumbnail Safe Zone', href: '/creator-tools/thumbnail-safe-zone-checker' },
-      { label: 'Social Media Size Guide', href: '/creator-tools/social-media-size-guide' },
-    ],
+    icon: Camera,
+    title: 'Passport Photo',
+    desc: 'Exam size, exact KB & 4×6 sheet',
+    href: '/document-tools/passport-photo-maker',
+    accent: 'from-amber-500/20 to-orange-500/10 text-amber-400',
   },
 ];
 
-function isAssignmentOverdue(a: Assignment): boolean {
-  return new Date(a.dueDate).getTime() < new Date(new Date().toDateString()).getTime();
-}
+const WORKSPACES = [
+  {
+    eyebrow: 'STUDY',
+    icon: GraduationCap,
+    title: 'Academic Tools',
+    desc: 'CGPA, SGPA, attendance & marks.',
+    href: '/academic-tools',
+  },
+  {
+    eyebrow: 'PRODUCTIVITY',
+    icon: ListTodo,
+    title: 'Focus & Planners',
+    desc: 'Exams, habits, goals & timers.',
+    href: '/productivity',
+  },
+  {
+    eyebrow: 'DOCUMENTS',
+    icon: FileText,
+    title: 'PDF & Docs',
+    desc: 'Ad-free reader, merge, OCR & photo.',
+    href: '/document-tools',
+  },
+  {
+    eyebrow: 'CREATOR',
+    icon: Palette,
+    title: 'Creator Tools',
+    desc: 'Palettes, DPI & safe-zone tools.',
+    href: '/creator-tools',
+  },
+];
 
-function timeAgo(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes} min${minutes === 1 ? '' : 's'} ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
+const WORKFLOW_PILLS = [
+  { label: 'Exam countdown', href: '/productivity/exam-countdown' },
+  { label: 'Habit streak', href: '/productivity/habit-tracker' },
+  { label: 'Assignment tracker', href: '/productivity/assignment-tracker' },
+  { label: 'Unlock PDF', href: '/document-tools/unlock-pdf' },
+  { label: 'Study planner', href: '/productivity/study-planner' },
+];
 
-const homeFaqs = [
+const HOME_FAQS = [
   {
     question: 'Is ALLROUNDER HELPER free to use?',
-    answer: 'Yes. Every calculator, planner, document tool, and creator tool is free, with no account required. The AI Study Assistant includes a daily free-message limit.',
+    answer: 'Yes. Every calculator, planner, document utility, and fullscreen PDF reader runs free in your browser with no account required.',
   },
   {
-    question: 'Do I need to create an account?',
-    answer: 'No. Calculators work instantly with no sign-up, and productivity tools like Notes and To-Do List save automatically to your browser on your device.',
+    question: 'Where is my data stored?',
+    answer: 'Your notes, tasks, recent PDFs, and preferences stay locally on your device in browser storage and IndexedDB.',
   },
   {
-    question: 'Are my documents and files uploaded to a server?',
-    answer: 'Document and image tools (PDF, OCR, image conversion) process files entirely in your browser — they are never uploaded anywhere. See the Document Tools page for details on each tool.',
-  },
-  {
-    question: 'What can the AI Study Assistant actually help with?',
-    answer: 'It can explain concepts step by step, summarize text or PDFs you attach, suggest which calculator fits your question, and help draft a study plan. Like any AI tool, it can make mistakes, so verify anything important — especially exact figures or grading policies — independently.',
+    question: 'Can I read PDFs offline like a native app?',
+    answer: 'Yes. Install ALLROUNDER HELPER as a PWA to open recent PDFs offline in zero-chrome fullscreen reading mode with Night and Sepia themes.',
   },
 ];
 
+function getTimeGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning. Ready for a focused session?';
+  if (hour < 18) return 'Good afternoon. Your study toolkit is ready.';
+  return 'Good evening. One calm session at a time.';
+}
+
 export default function HomePage() {
+  const displayName = usePreferencesStore((s) => s.displayName);
+  const openCommandPalette = useCommandPaletteStore((s) => s.open);
+  const reduceMotion = useReducedMotion();
+  const { speak, stop, status: voiceStatus, supported: voiceSupported } = useMascotVoice();
+  const [speakingQuote, setSpeakingQuote] = useState(false);
+
   const [recentTools] = useRecentToolsStore();
-  const { streak } = useProductivityInsights();
-  const hasRecent = recentTools.length > 0;
+  const insights = useProductivityInsights();
   const [exams] = useLocalStorage<CountdownExam[]>('ar-exam-countdowns', []);
   const [assignments] = useLocalStorage<Assignment[]>('ar-assignments', []);
+  const [goals] = useLocalStorage<Array<{ id: string; title: string; progress?: number; completed?: boolean }>>('ar-goals', []);
+
   const nextExam = exams
-    .filter((e) => daysRemaining(e.date) >= 0)
-    .sort((a, b) => daysRemaining(a.date) - daysRemaining(b.date))[0];
-  const nextAssignment = assignments
-    .filter((a) => a.status !== 'submitted')
-    .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())[0];
-  const hasFocusData = Boolean(nextExam || nextAssignment);
+    .map((e) => ({ ...e, days: daysRemaining(e.date) }))
+    .filter((e) => e.days >= 0)
+    .sort((a, b) => a.days - b.days)[0];
+
+  const pendingAssignments = assignments.filter((a) => a.status !== 'submitted').length;
+  const activeGoal = goals.find((g) => !g.completed && (g.progress ?? 0) < 100);
+  const hasLivePulse = Boolean(nextExam) || Boolean(activeGoal) || pendingAssignments > 0 || insights.streak > 0;
+
+  const dailyQuote = getDailyQuote();
+  const smartTip = getSmartStudyTip({
+    nextExamName: nextExam?.name,
+    nextExamDays: nextExam?.days,
+    activeGoalTitle: activeGoal?.title,
+    streak: insights.streak,
+    pendingAssignments,
+  });
+
+  function toggleReadDailyTip() {
+    if (voiceStatus === 'speaking' || speakingQuote) {
+      stop();
+      setSpeakingQuote(false);
+      return;
+    }
+    setSpeakingQuote(true);
+    speak(`${smartTip.tip} ${dailyQuote}`, { assumeEnabled: true });
+  }
 
   return (
-    <div className="noise-bg">
+    <>
       <Seo
-        title={`${SITE_NAME} — Calculators, Planners & Tools for Students`}
-        description="Calculate, plan, organize, and study smarter with ALLROUNDER HELPER — free academic calculators, productivity tools, document utilities, and creator tools built for students."
+        title={`${SITE_NAME} — Calm, Focused Student & Productivity Workspace`}
+        description="Calculate, plan, read PDFs edge-to-edge, and study smarter with ALLROUNDER HELPER — free academic calculators, AI study assistant, and document utilities."
         path="/"
-        jsonLd={[
-          { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
-          { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: SITE_URL, potentialAction: { '@type': 'SearchAction', target: `${SITE_URL}/academic-tools?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
-          faqJsonLd(homeFaqs),
-        ]}
+        jsonLd={faqJsonLd(HOME_FAQS)}
       />
 
-      {/* Hero — trimmed mobile top/bottom padding (was pt-16/pb-20, ~equivalent to a
-          quarter of a 375x667 screen before any real content) so a phone user reaches
-          "What do you need today?" without a full scroll first. Desktop unchanged. */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-10 sm:pt-24 pb-10 sm:pb-20 text-center">
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-          <Logo size={56} className="mx-auto mb-4 sm:mb-5 h-14! w-14! sm:h-16! sm:w-16! drop-shadow-lg" />
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 dark:border-white/10 px-3 py-1 text-xs font-medium text-navy-500 dark:text-ink-400 mb-4 sm:mb-6">
-            <Sparkles size={12} className="text-electric-500" /> Built for students, from day one
-          </span>
-          <h1 className="text-3xl sm:text-6xl font-semibold leading-[1.1] sm:leading-[1.05] max-w-3xl mx-auto">
-            Calculate. Plan. <span className="text-gradient-brand">Study smarter.</span>
-          </h1>
-          <p className="mt-4 sm:mt-5 text-base sm:text-lg text-navy-500 dark:text-ink-400 max-w-xl mx-auto">
-            One platform for grade calculators, study planning, and the everyday tools that keep student life organized.
-          </p>
-          <div className="mt-6 sm:mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link to="/academic-tools" className="inline-flex items-center gap-2 whitespace-nowrap rounded-2xl gradient-brand text-white font-semibold px-5 sm:px-6 py-3 sm:py-3.5 shadow-lg shadow-electric-500/20 hover:brightness-110 transition-all">
-              Explore Academic Tools <ArrowRight size={16} />
-            </Link>
-            <Link to="/about" className="inline-flex items-center gap-2 whitespace-nowrap rounded-2xl border border-navy-200 dark:border-white/15 font-semibold px-5 sm:px-6 py-3 sm:py-3.5 hover:bg-navy-50 dark:hover:bg-white/5 transition-colors">
-              Learn more
-            </Link>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* What do you need today? — problem-first entry point, routes verified against App.tsx */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16">
+      <main className="mx-auto w-full max-w-[1040px] px-4 pt-4 pb-4 sm:px-6 sm:pt-6">
+        {/* First-visit onboarding card (keeps onboarding tests green) */}
+        <FirstVisitWelcomeCard />
+        {/* Full-screen Flame cloud check-in on genuine return visits */}
         <WelcomeBackCard />
-        <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.35 }}>
-          <h2 className="text-lg font-semibold mb-4">What do you need today?</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {PROBLEMS.map((p) => (
-              <Link
-                key={p.text}
-                to={p.href}
-                className="group flex items-center gap-3 rounded-2xl glass-panel px-4 py-3.5 hover:-translate-y-0.5 transition-transform"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-electric-500/10 text-electric-500">
-                  <p.icon size={17} />
-                </span>
-                <span className="text-sm font-medium group-hover:text-electric-500 transition-colors">{p.text}</span>
-                <ArrowRight size={14} className="ml-auto text-navy-300 dark:text-ink-600 group-hover:text-electric-500 transition-colors" />
-              </Link>
-            ))}
+
+        {/* Compact Topline + Quick Search */}
+        <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-sans text-[26px] font-semibold tracking-[-0.03em] text-navy-900 dark:text-[#f5f6fa] sm:text-[30px]">
+              Home
+            </h1>
+            <p className="mt-0.5 text-[13px] text-navy-500 dark:text-[#9298a8]">
+              {getTimeGreeting()}
+            </p>
           </div>
-        </motion.div>
-      </section>
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            className="glass-card-premium flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2 text-left text-xs text-navy-500 transition-colors hover:border-[#168cff]/50 dark:text-[#9298a8] sm:w-64"
+          >
+            <span className="flex items-center gap-2 truncate">
+              <Search size={14} className="shrink-0 text-[#168cff]" />
+              <span>Search 40+ tools…</span>
+            </span>
+            <kbd className="hidden rounded-md border border-navy-200/80 px-1.5 py-0.5 font-mono text-[10px] text-navy-400 dark:border-white/15 dark:text-white/45 sm:inline">
+              ⌘K
+            </kbd>
+          </button>
+        </div>
 
-      {/* New here? — lightweight onboarding, shown only to visitors with no recorded activity yet */}
-      {!hasRecent && (
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16">
-          <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.35 }} className="rounded-2xl border border-dashed border-navy-200 dark:border-white/15 p-5 sm:p-6">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-navy-400 dark:text-ink-500 mb-3">New here?</h2>
-            <ol className="grid sm:grid-cols-3 gap-4 text-sm">
-              <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full gradient-brand text-white text-xs font-semibold">1</span><span className="text-navy-600 dark:text-ink-300">Pick what you're trying to accomplish above</span></li>
-              <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full gradient-brand text-white text-xs font-semibold">2</span><span className="text-navy-600 dark:text-ink-300">Use the tool it takes you to — no sign-up needed</span></li>
-              <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full gradient-brand text-white text-xs font-semibold">3</span><span className="text-navy-600 dark:text-ink-300">Come back here — your recent tools will show up automatically</span></li>
-            </ol>
-          </motion.div>
-        </section>
-      )}
-
-      {/* AI Assistant — deliberately its own section, not buried in the category grid */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16">
-        <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.35 }}>
+        {/* Signature Frosted Glass Hero Card with larger lively Flame companion */}
+        <motion.section
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="glass-hero-surface relative overflow-hidden rounded-[22px] p-5 sm:p-7"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 -right-12 h-64 w-64 rounded-full bg-gradient-to-br from-orange-500/20 via-[#168cff]/20 to-transparent blur-3xl"
+          />
           <Link
             to="/ai-assistant"
-            className="group relative flex flex-col sm:flex-row items-start sm:items-center gap-6 overflow-hidden rounded-3xl gradient-brand p-7 sm:p-9 text-white shadow-xl shadow-electric-500/20 hover:brightness-105 transition-all"
+            aria-label="Open ALLROUNDER AI Assistant"
+            className="group absolute right-2 bottom-2 sm:right-5 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 z-10 flex items-center justify-center transition-transform duration-300 hover:scale-105 active:scale-95"
           >
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm p-2">
-              <img src={aiAvatar} alt="" className="h-full w-full object-contain" />
-            </div>
-            <div className="flex-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide mb-2">
-                <Sparkles size={11} /> AI Study Assistant
-              </span>
-              <h2 className="text-xl sm:text-2xl font-semibold">Not sure which tool you need?</h2>
-              <p className="mt-1.5 text-sm sm:text-base text-white/90 max-w-2xl">
-                Tell ALLROUNDER HELPER AI what you're dealing with — "I have exams next week and haven't started" — and it'll point you to the right tools, not the whole catalog.
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-2 rounded-2xl bg-white text-navy-900 font-semibold px-5 py-3 shrink-0 group-hover:brightness-95 transition-all">
-              Start chatting <ArrowRight size={16} />
-            </span>
+            <motion.img
+              src={aiAvatar}
+              alt="ALLROUNDER AI companion"
+              animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
+              transition={reduceMotion ? undefined : { duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+              className="h-28 w-28 sm:h-40 sm:w-40 object-contain drop-shadow-[0_10px_28px_rgba(255,138,0,0.45)] select-none"
+            />
           </Link>
-        </motion.div>
-      </section>
+          <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-navy-500 dark:text-[#98a6c8]">
+            YOUR STUDY SPACE
+          </p>
+          <h2 className="mt-1 font-sans text-[22px] font-semibold tracking-[-0.025em] text-navy-900 dark:text-white sm:text-[27px] pr-24 sm:pr-44">
+            {displayName ? `Welcome back, ${displayName}.` : 'Open. Focus. Ace it.'}
+          </h2>
+          <p className="mt-1.5 max-w-[460px] pr-28 sm:pr-44 text-[13px] sm:text-sm leading-relaxed text-navy-600 dark:text-[#b7bfd3]">
+            Read PDFs edge-to-edge without ads, summarize chapters with AI, and keep your exam momentum high from one calm workspace.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Link
+              to="/document-tools/pdf-reader"
+              className="inline-flex items-center gap-2 rounded-[14px] bg-gradient-to-br from-[#2699ff] to-[#0878ed] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_7px_20px_rgba(8,120,237,0.32)] transition-all hover:brightness-110 active:scale-[0.98]"
+            >
+              <BookOpen size={15} />
+              Open PDF Reader
+            </Link>
+            <Link
+              to="/ai-assistant"
+              className="inline-flex items-center gap-1.5 rounded-[14px] border border-navy-200/80 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-navy-800 backdrop-blur-md transition-colors hover:border-[#168cff]/50 dark:border-white/15 dark:bg-white/8 dark:text-white/90 dark:hover:bg-white/14"
+            >
+              <Sparkles size={14} className="text-[#168cff]" />
+              Ask AI
+              <ArrowUpRight size={13} className="opacity-70" />
+            </Link>
+          </div>
+        </motion.section>
 
-      {/* Continue where you left off + streak — only shown once there's real local activity to reflect */}
-      {hasRecent && (
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16">
-          <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.35 }}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold flex items-center gap-2">
-                <History size={18} className="text-electric-500" /> Continue where you left off
-              </h2>
-              {streak > 0 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 px-3 py-1 text-xs font-semibold">
-                  <Flame size={13} /> {streak} day streak
-                </span>
-              )}
-            </div>
-            <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
-              {recentTools.slice(0, 6).map((tool) => (
-                <Link
-                  key={tool.path}
-                  to={tool.path}
-                  className="group flex-none w-56 rounded-2xl glass-panel p-4 hover:-translate-y-0.5 transition-transform"
-                >
-                  <span className="text-xs text-navy-400 dark:text-ink-500">{timeAgo(tool.timestamp)}</span>
-                  <p className="mt-1 font-medium text-sm group-hover:text-electric-500 transition-colors line-clamp-2">{tool.title}</p>
-                </Link>
-              ))}
-            </div>
-          </motion.div>
-        </section>
-      )}
-
-      {/* Today's focus — only real localStorage data (exam countdowns, open assignments); shown to any
-          returning user (hasRecent) so a clear-for-now state is possible, not just when data exists */}
-      {hasRecent && (
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16">
-          <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.35 }}>
-            <h2 className="text-lg font-semibold mb-4">Today's focus</h2>
-            {hasFocusData ? (
-            <div className="grid sm:grid-cols-2 gap-3">
-              {nextExam && (
-                <Link to="/productivity/exam-countdown" className="group flex items-center gap-3 rounded-2xl glass-panel px-4 py-3.5 hover:-translate-y-0.5 transition-transform">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-electric-500/10 text-electric-500">
-                    <CalendarClock size={17} />
-                  </span>
-                  <span className="text-sm">
-                    <span className="block font-medium group-hover:text-electric-500 transition-colors">
-                      {daysRemaining(nextExam.date) === 0 ? 'Exam today' : `${daysRemaining(nextExam.date)} day${daysRemaining(nextExam.date) === 1 ? '' : 's'} until ${nextExam.subject}`}
-                    </span>
-                    <span className="text-navy-400 dark:text-ink-500">{nextExam.name}</span>
-                  </span>
-                </Link>
-              )}
-              {nextAssignment && (
-                <Link to="/productivity/assignment-tracker" className="group flex items-center gap-3 rounded-2xl glass-panel px-4 py-3.5 hover:-translate-y-0.5 transition-transform">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-electric-500/10 text-electric-500">
-                    <ClipboardList size={17} />
-                  </span>
-                  <span className="text-sm">
-                    <span className="block font-medium group-hover:text-electric-500 transition-colors">
-                      {isAssignmentOverdue(nextAssignment) ? `${nextAssignment.title} — overdue` : `${nextAssignment.title} due ${new Date(nextAssignment.dueDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`}
-                    </span>
-                    <span className={isAssignmentOverdue(nextAssignment) ? 'text-orange-600 dark:text-orange-400 font-medium' : 'text-navy-400 dark:text-ink-500'}>
-                      {isAssignmentOverdue(nextAssignment) ? `Was due ${new Date(nextAssignment.dueDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : STATUS_LABEL[nextAssignment.status]}
-                    </span>
-                  </span>
-                </Link>
-              )}
-            </div>
-            ) : (
-              <Link to="/productivity/study-planner" className="group flex items-center gap-3 rounded-2xl glass-panel px-4 py-3.5 hover:-translate-y-0.5 transition-transform">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
-                  <CalendarClock size={17} />
-                </span>
-                <span className="text-sm">
-                  <span className="block font-medium group-hover:text-electric-500 transition-colors">You're clear for now</span>
-                  <span className="text-navy-400 dark:text-ink-500">No exams or open assignments tracked — plan your next study session</span>
+        {/* Live Study Pulse pills */}
+        {hasLivePulse && (
+          <div className="mt-3.5 flex flex-wrap gap-2">
+            {nextExam && (
+              <Link
+                to="/productivity/exam-countdown"
+                className="glass-card-premium inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-navy-700 hover:border-[#168cff]/50 dark:text-ink-200"
+              >
+                <CalendarClock size={13} className="text-[#168cff]" />
+                <span>
+                  <strong>{nextExam.name}</strong> in {nextExam.days === 0 ? 'today' : `${nextExam.days}d`}
                 </span>
               </Link>
             )}
-          </motion.div>
-        </section>
-      )}
-
-      {/* Study workflow chains — real problem→tool→next-step sequences, every href verified against App.tsx */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16">
-        <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.35 }}>
-          <h2 className="text-lg font-semibold mb-1">Not just tools — workflows</h2>
-          <p className="text-sm text-navy-500 dark:text-ink-400 mb-4">Follow one of these sequences instead of guessing which tool comes next.</p>
-          <div className="grid sm:grid-cols-2 gap-4">
-            {WORKFLOWS.map((wf) => (
-              <div key={wf.title} className="rounded-2xl glass-panel p-4 sm:p-5">
-                <h3 className="text-sm font-semibold mb-3">{wf.title}</h3>
-                <ol className="space-y-0">
-                  {wf.steps.map((s, i) => (
-                    <li key={s.href} className="relative pl-8">
-                      {i < wf.steps.length - 1 && (
-                        <span aria-hidden="true" className="absolute left-[11px] top-6 bottom-0 w-px bg-navy-200 dark:bg-white/10" />
-                      )}
-                      <span aria-hidden="true" className="absolute left-0 top-0.5 flex h-[22px] w-[22px] items-center justify-center rounded-full gradient-brand text-white text-[10px] font-semibold">
-                        {i + 1}
-                      </span>
-                      <Link to={s.href} className="block pb-4 text-sm font-medium text-navy-700 dark:text-ink-200 hover:text-electric-500 transition-colors">
-                        {s.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ))}
+            {activeGoal && (
+              <Link
+                to="/productivity/goal-tracker"
+                className="glass-card-premium inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-navy-700 hover:border-[#168cff]/50 dark:text-ink-200"
+              >
+                <Target size={13} className="text-emerald-400" />
+                <span className="max-w-[180px] truncate">
+                  Daily goal: <strong>{activeGoal.title}</strong>
+                </span>
+              </Link>
+            )}
+            {pendingAssignments > 0 && (
+              <Link
+                to="/productivity/assignment-tracker"
+                className="glass-card-premium inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-navy-700 hover:border-[#168cff]/50 dark:text-ink-200"
+              >
+                <ClipboardList size={13} className="text-amber-400" />
+                <span>{pendingAssignments} open assignment{pendingAssignments === 1 ? '' : 's'}</span>
+              </Link>
+            )}
+            {insights.streak > 0 && (
+              <Link
+                to="/productivity/habit-tracker"
+                className="glass-card-premium inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-navy-700 hover:border-orange-400/50 dark:text-ink-200"
+              >
+                <Flame size={13} className="text-orange-400" />
+                <span>{insights.streak}-day study streak</span>
+              </Link>
+            )}
           </div>
-        </motion.div>
-      </section>
+        )}
 
-      {/* Categories */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-24">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {CATEGORIES.map((cat, i) => (
-            <motion.div key={cat.title} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.3, delay: i * 0.05 }}>
-              <TiltCard to={cat.href} className="group relative flex flex-col gap-3 rounded-2xl glass-panel p-6 h-full hover:-translate-y-0.5 transition-transform">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl gradient-brand text-white">
-                  <cat.icon size={20} />
-                </div>
-                <h3 className="font-semibold text-lg group-hover:text-electric-500 transition-colors">{cat.title}</h3>
-                <p className="text-sm text-navy-500 dark:text-ink-400">{cat.desc}</p>
-                {!cat.live && (
-                  <span className="absolute top-5 right-5 text-[10px] font-semibold uppercase tracking-wide text-violet-500 bg-violet-500/10 rounded-full px-2 py-1">
-                    Coming soon
-                  </span>
+        {/* Flame's Daily Study Coach + Quote Card (muted by default, 1-tap unmute) */}
+        <section className="mt-4 glass-card-premium rounded-[18px] border border-orange-400/20 px-4 py-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-orange-500 dark:text-orange-400">
+                  <Flame size={11} />
+                  Flame Daily Coach
+                </span>
+                {voiceSupported && (
+                  <button
+                    type="button"
+                    onClick={toggleReadDailyTip}
+                    aria-label={voiceStatus === 'speaking' ? 'Mute Flame voice' : 'Unmute and listen to Flame'}
+                    className="inline-flex items-center gap-1 rounded-full border border-navy-200/80 px-2 py-0.5 text-[10px] font-medium text-navy-500 transition-colors hover:border-[#168cff] hover:text-[#168cff] dark:border-white/12 dark:text-[#b7bfd3]"
+                  >
+                    {voiceStatus === 'speaking' ? <Volume2 size={11} className="text-[#168cff]" /> : <VolumeX size={11} />}
+                    {voiceStatus === 'speaking' ? 'Mute' : 'Listen'}
+                  </button>
                 )}
-              </TiltCard>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* Featured academic tools */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-24">
-        <div className="flex items-end justify-between mb-6">
-          <h2 className="text-2xl sm:text-3xl font-semibold">Student essentials</h2>
-          <Link to="/academic-tools" className="text-sm font-medium text-electric-500 hover:underline flex items-center gap-1">
-            View all <ArrowRight size={14} />
-          </Link>
-        </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {academicTools.slice(0, 8).map((tool) => (
+              </div>
+              <p className="mt-1.5 text-[13px] font-medium text-navy-800 dark:text-[#f5f6fa] leading-snug">
+                {smartTip.tip}
+              </p>
+              <p className="mt-1 text-[11px] italic text-navy-500 dark:text-[#9298a8]">
+                “{dailyQuote}”
+              </p>
+            </div>
             <Link
-              key={tool.slug}
-              to={`/academic-tools/${tool.slug}`}
-              className="group flex flex-col gap-2 rounded-2xl border border-navy-100 dark:border-white/10 p-4 hover:border-electric-500 transition-colors"
+              to={smartTip.ctaHref}
+              className="shrink-0 inline-flex items-center gap-1 self-center rounded-xl bg-[#168cff]/12 px-3 py-2 text-[11px] font-semibold text-[#0878ed] transition-colors hover:bg-[#168cff]/20 dark:text-[#3ba0ff]"
             >
-              <tool.icon size={18} className="text-electric-500" />
-              <span className="font-medium text-sm group-hover:text-electric-500 transition-colors">{tool.shortName}</span>
+              {smartTip.ctaLabel}
+              <ArrowRight size={12} />
+            </Link>
+          </div>
+        </section>
+
+        {/* Quick Access Grid */}
+        <section className="mt-5">
+          <div className="mb-2.5 flex items-center justify-between">
+            <h3 className="font-sans text-[15px] font-semibold tracking-tight text-navy-900 dark:text-[#f5f6fa]">
+              Quick access
+            </h3>
+            <span className="text-xs text-navy-500 dark:text-[#9298a8]">Most popular</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+            {QUICK_ACCESS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  to={item.href}
+                  className="glass-card-premium group flex flex-col rounded-[16px] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#168cff]/45"
+                >
+                  <div
+                    className={`mb-2.5 flex h-9 w-9 items-center justify-center rounded-[11px] border border-white/15 bg-gradient-to-br ${item.accent}`}
+                  >
+                    <Icon size={18} />
+                  </div>
+                  <h4 className="font-sans text-[13px] font-semibold text-navy-900 group-hover:text-[#0878ed] dark:text-[#f5f6fa] dark:group-hover:text-[#3ba0ff]">
+                    {item.title}
+                  </h4>
+                  <p className="mt-0.5 text-[11px] leading-snug text-navy-500 dark:text-[#9298a8] line-clamp-2">
+                    {item.desc}
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Made for your day — Compact 2x2 Workspace Cards on mobile & desktop */}
+        <section className="mt-5">
+          <div className="mb-2.5 flex items-center justify-between">
+            <h3 className="font-sans text-[15px] font-semibold tracking-tight text-navy-900 dark:text-[#f5f6fa]">
+              Explore workspaces
+            </h3>
+            <span className="text-xs text-navy-500 dark:text-[#9298a8]">4 suites · 40+ tools</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            {WORKSPACES.map((ws) => {
+              const Icon = ws.icon;
+              return (
+                <Link
+                  key={ws.href}
+                  to={ws.href}
+                  className="glass-card-premium group flex items-center gap-2.5 sm:gap-3.5 rounded-[16px] p-3 sm:p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#168cff]/45"
+                >
+                  <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-[11px] border border-navy-200/70 bg-navy-100/70 text-[#0878ed] dark:border-white/12 dark:bg-white/8 dark:text-[#3ba0ff]">
+                    <Icon size={17} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[9px] font-semibold tracking-[0.12em] uppercase text-navy-400 dark:text-[#8d96ab]">
+                      {ws.eyebrow}
+                    </p>
+                    <h4 className="font-sans text-[13px] sm:text-sm font-semibold text-navy-900 group-hover:text-[#0878ed] dark:text-[#f5f6fa] dark:group-hover:text-[#3ba0ff] truncate">
+                      {ws.title}
+                    </h4>
+                    <p className="mt-0.5 text-[11px] leading-snug text-navy-500 dark:text-[#9298a8] line-clamp-1">
+                      {ws.desc}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Recent Activity (compact) */}
+        {recentTools.length > 0 && (
+          <section className="mt-5">
+            <div className="mb-2.5 flex items-center justify-between">
+              <h3 className="font-sans text-[15px] font-semibold tracking-tight text-navy-900 dark:text-[#f5f6fa]">
+                Jump back in
+              </h3>
+              <span className="text-xs text-navy-500 dark:text-[#9298a8]">
+                {recentTools.length} recent
+              </span>
+            </div>
+            <div className="glass-card-premium rounded-[16px] px-3.5 py-1">
+              <ul className="divide-y divide-navy-200/60 dark:divide-white/8">
+                {recentTools.slice(0, 4).map((tool) => (
+                  <li key={tool.path}>
+                    <Link
+                      to={tool.path}
+                      className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:text-[#168cff]"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-navy-100/80 text-navy-600 dark:bg-white/8 dark:text-[#b7bfd3]">
+                          <History size={15} />
+                        </div>
+                        <p className="truncate text-[13px] font-medium text-navy-900 dark:text-[#f5f6fa]">
+                          {tool.title}
+                        </p>
+                      </div>
+                      <ArrowUpRight size={14} className="shrink-0 text-navy-400 dark:text-white/40" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+
+        {/* Compact Workflow Shortcuts */}
+        <section className="mt-5 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-navy-400 dark:text-[#8d96ab] mr-1">
+            Quick jumps:
+          </span>
+          {WORKFLOW_PILLS.map((pill) => (
+            <Link
+              key={pill.href}
+              to={pill.href}
+              className="rounded-full border border-navy-200/80 bg-white/70 px-3 py-1 text-xs font-medium text-navy-600 transition-colors hover:border-[#168cff]/50 hover:text-[#0878ed] dark:border-white/12 dark:bg-white/6 dark:text-[#b7bfd3] dark:hover:text-white"
+            >
+              {pill.label}
             </Link>
           ))}
-        </div>
-      </section>
+        </section>
 
-      {/* Why this exists + FAQ — deliberately placed after tool discovery, not before it */}
-      <section className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 space-y-12">
-        <div className="space-y-3">
-          <h2 className="text-2xl sm:text-3xl font-semibold">Why ALLROUNDER HELPER exists</h2>
-          <p className="text-navy-600 dark:text-ink-300 leading-relaxed">
-            Most students end up bouncing between a dozen different sites for grade math, a separate app for
-            to-do lists, another for PDF editing, and a chat app for quick doubts. ALLROUNDER HELPER puts the
-            calculators, planners, document tools, and an AI assistant students actually use in one place, built
-            to work the same way on a phone during a lecture break as it does on a laptop at a desk.
-          </p>
-          <p className="text-navy-600 dark:text-ink-300 leading-relaxed">
-            Every academic calculator here shows its formula and reasoning, not just a final number, so you can
-            check it against your own transcript or coursework instead of taking it on faith. Productivity and
-            document tools save and process data locally on your device — no account, no upload, no waiting.
-          </p>
+        <div className="mt-5">
+          <AffiliateRecommendationBar context="home" />
         </div>
-
-        <div className="space-y-4">
-          <h2 className="text-2xl font-semibold">Frequently asked questions</h2>
-          <div className="space-y-3">
-            {homeFaqs.map((f, i) => (
-              <details
-                key={i}
-                className="group rounded-2xl border border-navy-100 dark:border-white/10 p-4 open:bg-navy-50/60 dark:open:bg-white/[0.03]"
-              >
-                <summary className="cursor-pointer list-none font-medium text-navy-900 dark:text-ink-100 flex justify-between items-center gap-4">
-                  {f.question}
-                  <span className="text-navy-400 group-open:rotate-45 transition-transform">+</span>
-                </summary>
-                <p className="mt-2 text-sm text-navy-600 dark:text-ink-300 leading-relaxed">{f.answer}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-    </div>
+      </main>
+    </>
   );
 }

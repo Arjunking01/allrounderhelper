@@ -126,7 +126,7 @@ export default function DashboardPage() {
       <Seo title="Dashboard" description="Your personal ALLROUNDER HELPER overview — recent tools, favorites, tasks, goals, and study progress." path="/dashboard" noindex />
 
       {/* Welcome header */}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-10 pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-4 pb-4 sm:pt-6 sm:pb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
           <Logo size={48} className="shrink-0" />
           <div>

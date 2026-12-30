@@ -61,11 +61,11 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
 export function Footer() {
   // pb on phones keeps the last footer row clear of the fixed "Ask AI" button when scrolled to the end.
   return (
-    <footer className="border-t border-navy-100 dark:border-white/10 mt-24 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:pb-0">
+    <footer id="footer-links" className="border-t border-navy-100 dark:border-white/10 mt-8 sm:mt-12 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-14 grid grid-cols-2 sm:grid-cols-4 gap-10">
         <div className="col-span-2 sm:col-span-1">
           <Link to="/" className="flex items-center gap-2 font-display text-lg font-semibold">
-            <Logo size={36} className="shrink-0" />
+            <Logo size={40} className="shrink-0" />
             ALLROUNDER HELPER
           </Link>
           <p className="mt-3 text-sm text-navy-500 dark:text-ink-500 max-w-xs">

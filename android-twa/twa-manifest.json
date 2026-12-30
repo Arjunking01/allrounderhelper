@@ -1,0 +1,62 @@
+{
+  "packageId": "app.vercel.allrounderhelper.twa",
+  "host": "allrounderhelper.vercel.app",
+  "name": "ALLROUNDER HELPER",
+  "launcherName": "AR Helper",
+  "display": "standalone",
+  "themeColor": "#0A0E1A",
+  "themeColorDark": "#0A0E1A",
+  "navigationColor": "#0A0E1A",
+  "navigationColorDark": "#0A0E1A",
+  "navigationDividerColor": "#0A0E1A",
+  "navigationDividerColorDark": "#0A0E1A",
+  "backgroundColor": "#0A0E1A",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://allrounderhelper.vercel.app/icons/icon-512.png",
+  "maskableIconUrl": "https://allrounderhelper.vercel.app/icons/icon-512-maskable.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "allrounder-helper"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "PDF Reader",
+      "shortName": "PDF Reader",
+      "url": "https://allrounderhelper.vercel.app/document-tools/pdf-reader",
+      "chosenIconUrl": "https://allrounderhelper.vercel.app/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://allrounderhelper.vercel.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "playBilling": { "enabled": false },
+    "locationDelegation": { "enabled": false }
+  },
+  "alphaDependencies": { "enabled": false },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://allrounderhelper.vercel.app/",
+  "minSdkVersion": 21,
+  "orientation": "default",
+  "shareTarget": {
+    "action": "https://allrounderhelper.vercel.app/share-pdf",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "files": [
+        {
+          "name": "pdf",
+          "accept": ["application/pdf", ".pdf"]
+        }
+      ]
+    }
+  }
+}

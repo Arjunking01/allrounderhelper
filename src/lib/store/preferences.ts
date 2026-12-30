@@ -17,11 +17,16 @@ interface PreferencesState {
   uiSoundEnabled: boolean;
   /** Global UI sound-effects volume (0–1). */
   uiSoundVolume: number;
+  /** Whether the mascot companion is allowed to speak its greetings/suggestions aloud via the
+   *  browser's speech synthesis. Defaults to on; actual playback still depends on the
+   *  browser's autoplay policy (see useMascotVoice) — this preference only governs intent. */
+  voiceEnabled: boolean;
   setAccent: (a: AccentColor) => void;
   setReduceMotion: (v: boolean) => void;
   setDisplayName: (v: string) => void;
   setUiSoundEnabled: (v: boolean) => void;
   setUiSoundVolume: (v: number) => void;
+  setVoiceEnabled: (v: boolean) => void;
 }
 
 type PersistedPrefs = {
@@ -30,6 +35,7 @@ type PersistedPrefs = {
   displayName: string;
   uiSoundEnabled: boolean;
   uiSoundVolume: number;
+  voiceEnabled: boolean;
 };
 
 const DEFAULT_PREFS: PersistedPrefs = {
@@ -38,6 +44,7 @@ const DEFAULT_PREFS: PersistedPrefs = {
   displayName: '',
   uiSoundEnabled: true,
   uiSoundVolume: 0.5,
+  voiceEnabled: false,
 };
 
 function readInitial(): PersistedPrefs {
@@ -52,7 +59,8 @@ function readInitial(): PersistedPrefs {
       // Fields added after the original release — fall back to defaults for prefs persisted before they existed (legacy localStorage).
       const uiSoundEnabled = parsed && typeof parsed === 'object' && typeof parsed.uiSoundEnabled === 'boolean' ? parsed.uiSoundEnabled : DEFAULT_PREFS.uiSoundEnabled;
       const uiSoundVolume = parsed && typeof parsed === 'object' && typeof parsed.uiSoundVolume === 'number' ? Math.max(0, Math.min(1, parsed.uiSoundVolume)) : DEFAULT_PREFS.uiSoundVolume;
-      return { accent, reduceMotion, displayName, uiSoundEnabled, uiSoundVolume };
+      const voiceEnabled = parsed && typeof parsed === 'object' && typeof parsed.voiceEnabled === 'boolean' ? parsed.voiceEnabled : DEFAULT_PREFS.voiceEnabled;
+      return { accent, reduceMotion, displayName, uiSoundEnabled, uiSoundVolume, voiceEnabled };
     }
   } catch {
     // ignore
@@ -66,9 +74,11 @@ function persist(state: PersistedPrefs) {
   } catch {
     // ignore
   }
-  document.documentElement.classList.toggle('reduce-motion', state.reduceMotion);
-  document.documentElement.style.setProperty('--accent-from', ACCENT_HEX[state.accent].from);
-  document.documentElement.style.setProperty('--accent-to', ACCENT_HEX[state.accent].to);
+  const root = document.documentElement;
+  if (!root) return;
+  root.classList.toggle('reduce-motion', state.reduceMotion);
+  root.style.setProperty('--accent-from', ACCENT_HEX[state.accent].from);
+  root.style.setProperty('--accent-to', ACCENT_HEX[state.accent].to);
 }
 
 const initial = readInitial();
@@ -81,6 +91,7 @@ function toPersisted(s: PreferencesState): PersistedPrefs {
     displayName: s.displayName,
     uiSoundEnabled: s.uiSoundEnabled,
     uiSoundVolume: s.uiSoundVolume,
+    voiceEnabled: s.voiceEnabled,
   };
 }
 
@@ -90,6 +101,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   displayName: initial.displayName,
   uiSoundEnabled: initial.uiSoundEnabled,
   uiSoundVolume: initial.uiSoundVolume,
+  voiceEnabled: initial.voiceEnabled,
   setAccent: (accent) => {
     persist(toPersisted({ ...get(), accent }));
     set({ accent });
@@ -111,5 +123,12 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
     const uiSoundVolume = Math.max(0, Math.min(1, rawVolume));
     persist(toPersisted({ ...get(), uiSoundVolume }));
     set({ uiSoundVolume });
+  },
+  setVoiceEnabled: (voiceEnabled) => {
+    persist(toPersisted({ ...get(), voiceEnabled }));
+    set({ voiceEnabled });
+    if (!voiceEnabled && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel(); // stop anything currently speaking the instant this is turned off
+    }
   },
 }));

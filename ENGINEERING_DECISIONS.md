@@ -1811,3 +1811,50 @@ and after this change.
 **Result:** `npm run lint` now reports 249 real files, 0 errors, 1 known warning —
 matching what every earlier phase's *intent* was, now actually true regardless of
 whether `node_modules` happens to be present when the command runs.
+
+---
+
+## Phase 2 — artistic.Aura affiliate feed integration
+
+**Lockfile:** the repo had both `package-lock.json` and a stale `pnpm-lock.yaml`
+(unmodified since before Phase 1 work began). Every install/build/test/lint command run
+across every phase of this project's recent work used npm — that's the verified,
+working path, not a guess. Removed `pnpm-lock.yaml`; two divergent lockfiles sitting in
+one repo is a real footgun (a stray `pnpm install` would resolve against stale,
+drifted versions instead of what's actually been tested). npm is now the single
+documented package manager — see README.md.
+
+**Feed schema — real shape differs from the earlier proposed one.** The actual live
+response from `https://artisticaura001.vercel.app/data/recommendations.json` (fetched
+and inspected directly) is `{ schemaVersion, source, items: [...] }`, not a bare array;
+`id` is a number, not a string; `recommendedFor` is a single string, not `string[]`.
+`src/features/affiliate/types.ts` is written against the real shape, with the
+differences documented inline. `feedService.ts`'s `parseFeed()` validates every field
+at runtime rather than trusting the type — this is an external, unversioned-feeling
+feed with no contract guarantee, so a malformed or renamed field degrades to "that one
+record is dropped," never a crash or a guessed value.
+
+**No product images.** The live payload has no image field anywhere. Rather than
+invent one or use a generic stock image (explicitly ruled out by the brief),
+`AffiliateRecommendationBar` is text/icon-only. If artistic.Aura's feed adds a real
+image field later, that's a one-field addition to `types.ts` + a conditional `<img>`
+in the card — not a redesign.
+
+**Both regional links shown, not one guessed.** This app has no existing
+region-detection mechanism, and the affiliate links go to real money-earning
+destinations — guessing wrong is worse than showing both and letting the visitor pick.
+`indiaLink`/`usaLink` are rendered verbatim, never shortened or rewritten.
+
+**Dismissal is global, not per-context.** A product dismissed on one page won't
+reappear in a different context either (single `ar-affiliate-dismissed` id list). This
+is a simpler mental model than "dismissed here but not there" for a visitor, at the
+cost of a dismissed item theoretically being relevant somewhere else — judged to be
+the right trade for a small catalogue (6 items at the time of writing) where that
+collision is unlikely to matter in practice.
+
+**One placement shipped, not all of them.** The brief lists several possible
+placements (homepage, tool pages, AI Assistant, document tools). Only the homepage
+placement (`context="home"`) was wired up this phase — the component and hook are
+already placement-agnostic (just pass a different `AffiliateContext`), so adding the
+others is a small follow-on, not a redesign. Not done blindly on every page this phase
+to keep the surface area reviewable in one pass.

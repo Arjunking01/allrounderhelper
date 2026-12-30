@@ -1,13 +1,26 @@
-import { useMemo, useRef, useState } from 'react';
-import { Settings as SettingsIcon, Sun, Moon, Monitor, Download, Upload, Trash2, Database, Globe, Volume2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Settings as SettingsIcon, Sun, Moon, Monitor, Download, Upload, Trash2, Database, Globe, Volume2, HelpCircle, Compass, Bell } from 'lucide-react';
 import { Seo } from '@/components/Seo';
 import { Card, SoftCard } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useThemeStore } from '@/lib/store/theme';
 import { usePreferencesStore, ACCENT_HEX, type AccentColor } from '@/lib/store/preferences';
+import { useOnboardingTourStore } from '@/lib/store/onboardingTour';
 import { useToast } from '@/components/ToastProvider';
 import { downloadBlob } from '@/features/document/logic/fileUtils';
 import { playUiSound } from '@/lib/audio/uiSound';
+import { useMascotVoice } from '@/hooks/useMascotVoice';
+import {
+  getNotificationPermission,
+  loadNotificationPrefs,
+  requestNotificationPermission,
+  sendTestNotification,
+  updateNotificationPrefs,
+  type NotificationCategory,
+  type NotificationPermissionState,
+  type NotificationPreferences,
+} from '@/services/notificationService';
 
 const AR_KEY_PREFIX = 'ar-';
 
@@ -52,10 +65,29 @@ export default function SettingsPage() {
     displayName, setDisplayName,
     uiSoundEnabled, setUiSoundEnabled,
     uiSoundVolume, setUiSoundVolume,
+    voiceEnabled, setVoiceEnabled,
   } = usePreferencesStore();
   const { showToast } = useToast();
+  const { speak, supported: voiceSupported } = useMascotVoice();
+  const openOnboardingTour = useOnboardingTourStore((s) => s.open);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const voiceSectionRef = useRef<HTMLDivElement>(null);
+  const [voiceHighlight, setVoiceHighlight] = useState(false);
+  const [notifPermission, setNotifPermission] = useState<NotificationPermissionState>(() => getNotificationPermission());
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPreferences>(() => loadNotificationPrefs());
+
+  // Phase 1.3 Fix C: the mascot's speaker control links here (`/settings#mascot-voice`)
+  // instead of toggling the preference in place, so the voice setting itself is where the
+  // decision actually happens, and it needs to be easy to find on arrival.
+  useEffect(() => {
+    if (window.location.hash !== '#mascot-voice' || !voiceSectionRef.current) return;
+    voiceSectionRef.current.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    setVoiceHighlight(true);
+    const t = window.setTimeout(() => setVoiceHighlight(false), 2000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only meant to run once, on arrival via this specific hash
+  }, []);
 
   const storageKb = useMemo(() => (storageSizeBytes() / 1024).toFixed(1), []);
 
@@ -118,7 +150,7 @@ export default function SettingsPage() {
   return (
     <div className="noise-bg min-h-[70vh]">
       <Seo title="Settings" description="Appearance, accessibility, and data management settings for ALLROUNDER HELPER." path="/settings" noindex />
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-10 pb-6">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-4 pb-4 sm:pt-6 sm:pb-5">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl gradient-brand text-white">
             <SettingsIcon size={20} />
@@ -189,12 +221,119 @@ export default function SettingsPage() {
         </Card>
 
         <Card>
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <h2 className="font-semibold flex items-center gap-1.5"><Bell size={15} /> Notifications</h2>
+            <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+              notifPermission === 'granted'
+                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                : notifPermission === 'denied'
+                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                : 'bg-navy-100 dark:bg-white/10 text-navy-500 dark:text-ink-400'
+            }`}>
+              {notifPermission === 'granted' ? 'Enabled' : notifPermission === 'denied' ? 'Blocked' : notifPermission === 'unsupported' ? 'Unsupported' : 'Not enabled'}
+            </span>
+          </div>
+          <div className="space-y-4">
+            <p className="text-xs text-navy-500 dark:text-ink-400">
+              Native system-tray alerts delivered via the PWA Service Worker for exam countdowns, calendar events, and focus sessions.
+            </p>
+            {notifPermission === 'unsupported' && (
+              <p className="rounded-xl bg-electric-500/10 px-3 py-2 text-xs text-navy-600 dark:text-ink-300">
+                On iPhone or iPad (iOS 16.4 or later), tap Share, then Add to Home Screen, and open the app from that icon to enable notifications.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {notifPermission !== 'granted' && notifPermission !== 'unsupported' && (
+                <Button
+                  size="sm"
+                  onClick={async () => {
+                    const res = await requestNotificationPermission();
+                    setNotifPermission(res);
+                    setNotifPrefs(loadNotificationPrefs());
+                    if (res === 'granted') showToast('Notifications enabled');
+                    else if (res === 'denied') showToast('Notifications blocked in browser settings', 'error');
+                  }}
+                >
+                  Enable notifications
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={notifPermission !== 'granted'}
+                onClick={async () => {
+                  const sent = await sendTestNotification();
+                  showToast(sent ? 'Test notification sent to your tray' : 'Could not deliver notification', sent ? 'success' : 'error');
+                }}
+              >
+                Send test notification
+              </Button>
+            </div>
+            {notifPermission === 'granted' && (
+              <div className="space-y-2.5 pt-2 border-t border-navy-100 dark:border-white/10">
+                {([
+                  ['exams', 'Exam countdown reminders'],
+                  ['calendar', 'Calendar event alerts'],
+                  ['focus', 'Focus Mode session completion'],
+                ] as [NotificationCategory, string][]).map(([cat, label]) => (
+                  <label key={cat} className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-navy-700 dark:text-ink-300">{label}</span>
+                    <input
+                      type="checkbox"
+                      checked={notifPrefs.categories[cat]}
+                      onChange={(e) => {
+                        const next = updateNotificationPrefs((prev) => ({
+                          ...prev,
+                          categories: { ...prev.categories, [cat]: e.target.checked },
+                        }));
+                        setNotifPrefs(next);
+                      }}
+                      className="h-4 w-4 accent-electric-500"
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        </Card>
+
+        <Card>
           <h2 className="font-semibold mb-4 flex items-center gap-1.5"><Volume2 size={15} /> Sound &amp; effects</h2>
           <div className="space-y-4">
             <label className="flex items-center justify-between">
               <span className="text-sm font-medium text-navy-700 dark:text-ink-300">Sound effects</span>
               <input type="checkbox" checked={uiSoundEnabled} onChange={(e) => setUiSoundEnabled(e.target.checked)} className="h-4 w-4 accent-electric-500" />
             </label>
+            {voiceSupported && (
+              <div
+                id="mascot-voice"
+                ref={voiceSectionRef}
+                className={`-mx-2 px-2 py-1 rounded-xl transition-colors duration-500 ${voiceHighlight ? 'bg-electric-500/10' : ''}`}
+              >
+                <label className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-navy-700 dark:text-ink-300">Mascot voice</span>
+                  <input
+                    type="checkbox"
+                    checked={voiceEnabled}
+                    onChange={(e) => {
+                      setVoiceEnabled(e.target.checked);
+                      // `speak` closes over the OLD voiceEnabled for this render, so without
+                      // assumeEnabled the sample never played when switching voice on here.
+                      if (e.target.checked) speak("Hey! That's what I sound like.", { assumeEnabled: true });
+                    }}
+                    className="h-4 w-4 accent-electric-500"
+                  />
+                </label>
+                <div className="flex items-center justify-between mt-2">
+                  <p className="text-xs text-navy-400 dark:text-ink-500 pr-3">
+                    Lets the homepage mascot speak its greetings aloud, using your browser's built-in voice. Text greetings always show either way.
+                  </p>
+                  <Button size="sm" variant="outline" disabled={!voiceEnabled} onClick={() => speak("Hey! That's what I sound like.")} className="shrink-0">
+                    Test voice
+                  </Button>
+                </div>
+              </div>
+            )}
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-medium text-navy-700 dark:text-ink-300">Volume</span>
@@ -224,6 +363,19 @@ export default function SettingsPage() {
         </Card>
 
         <Card>
+          <h2 className="font-semibold mb-4 flex items-center gap-1.5"><HelpCircle size={15} /> Help</h2>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-navy-700 dark:text-ink-300">App tour</p>
+              <p className="text-xs text-navy-400 dark:text-ink-500 mt-1">A quick slideshow of the main tools and where to find them.</p>
+            </div>
+            <Button size="sm" variant="outline" icon={<Compass size={14} />} onClick={openOnboardingTour} className="shrink-0">
+              Show app tour
+            </Button>
+          </div>
+        </Card>
+
+        <Card>
           <h2 className="font-semibold mb-4 flex items-center gap-1.5"><Database size={15} /> Data management</h2>
           <p className="text-sm text-navy-500 dark:text-ink-400 mb-4">
             Everything you've entered — tasks, notes, goals, saved colors, and more — lives only in this browser. Roughly <span className="font-medium">{storageKb} KB</span> is currently stored.
@@ -245,6 +397,34 @@ export default function SettingsPage() {
               </div>
             </SoftCard>
           )}
+        </Card>
+
+        <Card>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-sm">More from ALLROUNDER</h2>
+              <p className="text-xs text-navy-500 dark:text-ink-400 mt-0.5">
+                Explore sister projects, about, contact, blog, and legal policies.
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                document.getElementById('footer-links')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+            >
+              More from ALLROUNDER ↓
+            </Button>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2 pt-3 border-t border-navy-100 dark:border-white/10 text-xs">
+            <a href="https://allroundercalculator.pages.dev" target="_blank" rel="noopener noreferrer" className="rounded-full border border-navy-200/80 dark:border-white/12 px-3 py-1 hover:border-[#168cff]">ALLROUNDER CALCULATOR ↗</a>
+            <a href="https://artisticaura001.vercel.app" target="_blank" rel="noopener noreferrer" className="rounded-full border border-navy-200/80 dark:border-white/12 px-3 py-1 hover:border-[#168cff]">ARTISTIC AURA ↗</a>
+            <Link to="/about" className="rounded-full border border-navy-200/80 dark:border-white/12 px-3 py-1 hover:border-[#168cff]">About</Link>
+            <Link to="/contact" className="rounded-full border border-navy-200/80 dark:border-white/12 px-3 py-1 hover:border-[#168cff]">Contact</Link>
+            <Link to="/privacy-policy" className="rounded-full border border-navy-200/80 dark:border-white/12 px-3 py-1 hover:border-[#168cff]">Privacy</Link>
+            <Link to="/terms" className="rounded-full border border-navy-200/80 dark:border-white/12 px-3 py-1 hover:border-[#168cff]">Terms</Link>
+          </div>
         </Card>
       </div>
     </div>

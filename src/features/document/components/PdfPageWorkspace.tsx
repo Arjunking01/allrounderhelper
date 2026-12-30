@@ -80,7 +80,7 @@ export function PdfPageWorkspace({ mode, toolName, tagline, description, path, i
       setPages(items);
       setStatus('idle');
     } catch {
-      setErrorMsg('Could not read this PDF. It may be encrypted or corrupted.');
+      setErrorMsg('Could not read this PDF. If it is password-protected, remove the password first with the Unlock PDF tool (you will need the password); otherwise the file may be corrupted.');
       setStatus('error');
     }
   }

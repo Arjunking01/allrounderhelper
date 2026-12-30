@@ -29,6 +29,7 @@ const CalendarPage = lazy(() => import('@/features/productivity/pages/CalendarPa
 const PlanMyDayPage = lazy(() => import('@/features/productivity/pages/PlanMyDayPage'));
 const DailyRoutinePage = lazy(() => import('@/features/productivity/pages/DailyRoutinePage'));
 const DocumentToolsIndexPage = lazy(() => import('@/features/document/pages/DocumentToolsIndexPage'));
+const PdfReaderPage = lazy(() => import('@/features/document/pages/PdfReaderPage'));
 const MergePdfPage = lazy(() => import('@/features/document/pages/MergePdfPage'));
 const SplitPdfPage = lazy(() => import('@/features/document/pages/SplitPdfPage'));
 const CompressPdfPage = lazy(() => import('@/features/document/pages/CompressPdfPage'));
@@ -36,11 +37,13 @@ const RotatePdfPage = lazy(() => import('@/features/document/pages/RotatePdfPage
 const RearrangePdfPage = lazy(() => import('@/features/document/pages/RearrangePdfPage'));
 const ExtractPdfPagesPage = lazy(() => import('@/features/document/pages/ExtractPdfPagesPage'));
 const DeletePdfPagesPage = lazy(() => import('@/features/document/pages/DeletePdfPagesPage'));
+const UnlockPdfPage = lazy(() => import('@/features/document/pages/UnlockPdfPage'));
 const ImageToPdfPage = lazy(() => import('@/features/document/pages/ImageToPdfPage'));
 const PdfToImagePage = lazy(() => import('@/features/document/pages/PdfToImagePage'));
 const WordToPdfPage = lazy(() => import('@/features/document/pages/WordToPdfPage'));
 const PdfTextExtractPage = lazy(() => import('@/features/document/pages/PdfTextExtractPage'));
 const OcrTextExtractionPage = lazy(() => import('@/features/document/pages/OcrTextExtractionPage'));
+const PassportPhotoMakerPage = lazy(() => import('@/features/document/pages/PassportPhotoMakerPage'));
 const ImageCompressorPage = lazy(() => import('@/features/document/pages/ImageCompressorPage'));
 const ImageResizerPage = lazy(() => import('@/features/document/pages/ImageResizerPage'));
 const ImageCropperPage = lazy(() => import('@/features/document/pages/ImageCropperPage'));
@@ -142,6 +145,7 @@ function App() {
             <Route path="/productivity/plan-my-day" element={<PlanMyDayPage />} />
             <Route path="/productivity/daily-routine" element={<DailyRoutinePage />} />
             <Route path="/document-tools" element={<DocumentToolsIndexPage />} />
+            <Route path="/document-tools/pdf-reader" element={<PdfReaderPage />} />
             <Route path="/document-tools/merge-pdf" element={<MergePdfPage />} />
             <Route path="/document-tools/split-pdf" element={<SplitPdfPage />} />
             <Route path="/document-tools/compress-pdf" element={<CompressPdfPage />} />
@@ -149,11 +153,13 @@ function App() {
             <Route path="/document-tools/rearrange-pdf" element={<RearrangePdfPage />} />
             <Route path="/document-tools/extract-pdf-pages" element={<ExtractPdfPagesPage />} />
             <Route path="/document-tools/delete-pdf-pages" element={<DeletePdfPagesPage />} />
+            <Route path="/document-tools/unlock-pdf" element={<UnlockPdfPage />} />
             <Route path="/document-tools/image-to-pdf" element={<ImageToPdfPage />} />
             <Route path="/document-tools/pdf-to-image" element={<PdfToImagePage />} />
             <Route path="/document-tools/word-to-pdf" element={<WordToPdfPage />} />
             <Route path="/document-tools/pdf-to-text" element={<PdfTextExtractPage />} />
             <Route path="/document-tools/ocr-text-extraction" element={<OcrTextExtractionPage />} />
+            <Route path="/document-tools/passport-photo-maker" element={<PassportPhotoMakerPage />} />
             <Route path="/document-tools/image-compressor" element={<ImageCompressorPage />} />
             <Route path="/document-tools/image-resizer" element={<ImageResizerPage />} />
             <Route path="/document-tools/image-cropper" element={<ImageCropperPage />} />

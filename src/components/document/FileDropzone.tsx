@@ -71,7 +71,11 @@ export function FileDropzone({ accept, multiple = false, label = 'Drop files her
         tabIndex={-1}
         aria-hidden="true"
         className="sr-only"
-        onChange={(e) => handleFiles(e.target.files)}
+        onChange={(e) => {
+          handleFiles(e.target.files);
+          // Clear so choosing the same file again (e.g. after "Try another file") still fires onChange.
+          e.target.value = '';
+        }}
       />
     </div>
   );

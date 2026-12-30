@@ -1,13 +1,21 @@
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { OnboardingTour } from '@/components/OnboardingTour';
 import { FloatingAiButton } from '@/components/FloatingAiButton';
 import { InstallBanner } from '@/components/InstallBanner';
+import { FloatingBottomNav } from './FloatingBottomNav';
+import { HubSwitcher } from './HubSwitcher';
+import { NotificationOptInCard } from '@/components/NotificationOptInCard';
+import { usePwaReminderScheduler } from '@/hooks/usePwaReminderScheduler';
+import { hasPendingLaunchedPdf, subscribeLaunchedPdf } from '@/features/document/logic/pdfLibraryDb';
 
 export function RootLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const isAiChatRoute = location.pathname.startsWith('/ai-assistant');
+  usePwaReminderScheduler();
   const mainRef = useRef<HTMLDivElement>(null);
   const isFirstRender = useRef(true);
 
@@ -22,6 +30,26 @@ export function RootLayout() {
     }
   }, [location.pathname]);
 
+  // PWA File Handling API: route OS-launched .pdf files (queued in main.tsx) to the reader.
+  useEffect(() => {
+    const openReader = () => navigate('/document-tools/pdf-reader?launch=file');
+    if (hasPendingLaunchedPdf()) openReader();
+    return subscribeLaunchedPdf(openReader);
+  }, [navigate]);
+
+  // Service Worker notification click deep-link listener (smooth SPA navigation).
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    function handleSwMessage(event: MessageEvent) {
+      const data = event.data as { type?: string; url?: string } | null;
+      if (data?.type === 'AR_NOTIFICATION_NAVIGATE' && typeof data.url === 'string' && data.url.startsWith('/')) {
+        navigate(data.url);
+      }
+    }
+    navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+  }, [navigate]);
+
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -31,13 +59,16 @@ export function RootLayout() {
         Skip to main content
       </a>
       <Header />
-      <div id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
+      <div id="main-content" ref={mainRef} tabIndex={-1} className={`flex-1 outline-none ${isAiChatRoute ? '' : 'pb-24'}`}>
+        <HubSwitcher />
         <Outlet />
       </div>
-      <Footer />
+      {!isAiChatRoute && <Footer />}
       <OnboardingTour />
       <FloatingAiButton />
       <InstallBanner />
+      <NotificationOptInCard />
+      <FloatingBottomNav />
     </div>
   );
 }

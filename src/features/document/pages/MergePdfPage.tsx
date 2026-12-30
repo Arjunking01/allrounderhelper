@@ -68,7 +68,7 @@ export default function MergePdfPage() {
       addEntry({ tool: tool.name, toolSlug: tool.slug, fileName: name, sizeLabel: formatBytes(blob.size) });
       setStatus('success');
     } catch {
-      setErrorMsg('Could not merge these PDFs. Make sure every file is a valid, unencrypted PDF.');
+      setErrorMsg('Could not merge these PDFs. Make sure every file is a valid PDF. Password-protected files must be unlocked first with the Unlock PDF tool.');
       setStatus('error');
     }
   }

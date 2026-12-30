@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { usePreferencesStore } from '@/lib/store/preferences';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useProductivityInsights } from '@/hooks/useProductivityInsights';
 import { useDailyRoutine } from '@/features/productivity/logic/useDailyRoutine';
 import type { CountdownExam } from '@/features/productivity/logic/examCountdownTypes';
@@ -23,15 +24,6 @@ export interface WelcomeBackState {
   dismiss: () => void;
 }
 
-function osPrefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Detects a meaningful return visit (several hours away, not a reload or route change during
  * the same sitting) and picks one honest, context-aware greeting from real existing local data
@@ -50,8 +42,9 @@ export function useWelcomeBack(): WelcomeBackState {
   // mismatch against a persisted string and silently discard it on every read. See
   // useLocalStorage.ts's readValue().
   const [lastVisit, setLastVisit] = useLocalStorage<string>(LAST_VISIT_KEY, '');
-  const reduceMotionPref = usePreferencesStore((s) => s.reduceMotion);
-  const reduceMotion = reduceMotionPref || osPrefersReducedMotion();
+  const reduceMotion = useReducedMotion();
+  const displayName = usePreferencesStore((s) => s.displayName).trim();
+  const namePart = displayName ? `, ${displayName}` : '';
 
   const { streak } = useProductivityInsights();
   const { items: routineItems } = useDailyRoutine();
@@ -91,24 +84,26 @@ export function useWelcomeBack(): WelcomeBackState {
   if (nextExam && daysRemaining(nextExam.date) <= IMMINENT_EXAM_DAYS) {
     const days = daysRemaining(nextExam.date);
     message = days === 0
-      ? `Welcome back \u2014 ${nextExam.subject} is today. Ready to go?`
-      : `Welcome back \u2014 ${nextExam.subject} is coming up in ${days} day${days === 1 ? '' : 's'}.`;
+      ? `Welcome back${namePart} \u2014 ${nextExam.subject} is today. Ready to go?`
+      : `Welcome back${namePart} \u2014 ${nextExam.subject} is coming up in ${days} day${days === 1 ? '' : 's'}.`;
     actionLabel = 'View exam countdown';
     actionHref = '/productivity/exam-countdown';
   } else if (activeGoal) {
-    message = `Good to see you again. Your goal "${activeGoal.title}" is still waiting for you.`;
+    message = `Good to see you again${namePart}. Your goal "${activeGoal.title}" is still waiting for you.`;
     actionLabel = 'Open Goal Tracker';
     actionHref = '/productivity/goal-tracker';
   } else if (hasRoutine) {
-    message = "Welcome back. Your routine is ready when you are.";
+    message = `Welcome back${namePart}. Your routine is ready when you are.`;
     actionLabel = 'View routine';
     actionHref = '/productivity/daily-routine';
   } else if (streak > 0) {
-    message = `Good to see you again \u2014 you're on a ${streak}-day streak. Keep it going.`;
+    message = `Good to see you again${namePart} \u2014 you're on a ${streak}-day streak. Keep it going.`;
     actionLabel = 'Open Plan My Day';
     actionHref = '/productivity/plan-my-day';
   } else {
-    message = 'I missed you. Ready to get started?';
+    // Deliberately not "I missed you" or similar \u2014 the app doesn't have feelings and
+    // shouldn't imply it does. See product brief, AI companion section B.
+    message = `Welcome back${namePart}. Ready to get started?`;
   }
 
   return {

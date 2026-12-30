@@ -2,7 +2,7 @@ import {
   Combine, Scissors, Minimize2, RotateCw, ArrowUpDown, FileOutput, FileMinus,
   ImagePlus, ImageDown, FileType2, FileText, ScanText,
   ImageIcon, Crop, RefreshCw, FileImage, Layers, Info,
-  QrCode, ScanLine, Barcode,
+  QrCode, ScanLine, Barcode, Lock, BookOpen, Camera,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -22,6 +22,7 @@ export interface DocumentToolMeta {
 
 export const documentTools: DocumentToolMeta[] = [
   // PDF
+  { slug: 'pdf-reader', name: 'PDF Reader', shortName: 'PDF Reader', tagline: 'Zero-chrome fullscreen PDF reader with offline resume & PWA file open.', description: 'Read PDFs edge-to-edge without permanent bars eating screen space — includes auto-hiding controls, Night & Sepia themes, pinch-to-zoom, bookmarks, search, and PWA .pdf file handling.', icon: BookOpen, category: 'pdf' },
   { slug: 'merge-pdf', name: 'Merge PDF', shortName: 'Merge PDF', tagline: 'Combine multiple PDFs into one file.', description: 'Merge multiple PDF files into a single document, entirely in your browser — reorder files before combining.', icon: Combine, category: 'pdf' },
   { slug: 'split-pdf', name: 'Split PDF', shortName: 'Split PDF', tagline: 'Split a PDF into individual page files.', description: 'Split a PDF into separate single-page files, downloaded together as a ZIP.', icon: Scissors, category: 'pdf' },
   { slug: 'compress-pdf', name: 'Compress PDF', shortName: 'Compress PDF', tagline: 'Shrink PDF file size for easier sharing.', description: 'Reduce PDF file size by optimizing its internal structure, directly in your browser.', icon: Minimize2, category: 'pdf' },
@@ -29,6 +30,7 @@ export const documentTools: DocumentToolMeta[] = [
   { slug: 'rearrange-pdf', name: 'Rearrange Pages', shortName: 'Rearrange Pages', tagline: 'Reorder the pages of a PDF document.', description: 'Reorder PDF pages using simple move-up and move-down controls, then export the result.', icon: ArrowUpDown, category: 'pdf' },
   { slug: 'extract-pdf-pages', name: 'Extract Pages', shortName: 'Extract Pages', tagline: 'Pull out specific pages into a new PDF.', description: 'Select specific pages from a PDF and extract them into a brand-new document.', icon: FileOutput, category: 'pdf' },
   { slug: 'delete-pdf-pages', name: 'Delete Pages', shortName: 'Delete Pages', tagline: 'Remove unwanted pages from a PDF.', description: 'Remove one or more pages from a PDF and download the cleaned-up document.', icon: FileMinus, category: 'pdf' },
+  { slug: 'unlock-pdf', name: 'Unlock PDF', shortName: 'Unlock PDF', tagline: 'Remove a password you already know from a PDF.', description: 'Open a password-protected PDF with its correct password and save a copy that opens without one. Pages are re-created as images (text is not selectable). Runs in your browser; passwords are never stored.', icon: Lock, category: 'pdf' },
 
   // Conversion
   { slug: 'image-to-pdf', name: 'Image to PDF', shortName: 'Image → PDF', tagline: 'Combine images into a single PDF.', description: 'Convert one or more images into a single PDF document, in the order you choose.', icon: ImagePlus, category: 'conversion' },
@@ -38,6 +40,7 @@ export const documentTools: DocumentToolMeta[] = [
   { slug: 'ocr-text-extraction', name: 'OCR Text Extraction', shortName: 'OCR', tagline: 'Extract text from scanned documents and images.', description: 'Optical character recognition for scanned PDFs and images, running fully on-device with no file upload.', icon: ScanText, category: 'conversion' },
 
   // Image
+  { slug: 'passport-photo-maker', name: 'Passport Photo & KB Compressor', shortName: 'Passport Photo', tagline: 'Make exam/passport photos (35×45mm), exact KB limit & 4×6 print sheet.', description: 'Create Indian Passport, JEE/NTA, Visa, PAN, or signature photos cropped to exact size, compressed under 20–200 KB, or tiled 8-up on a 4×6 print sheet.', icon: Camera, category: 'image' },
   { slug: 'image-compressor', name: 'Image Compressor', shortName: 'Compressor', tagline: 'Shrink image file size with adjustable quality.', description: 'Compress JPG, PNG, or WEBP images with an adjustable quality slider — all processing happens in your browser.', icon: ImageIcon, category: 'image' },
   { slug: 'image-resizer', name: 'Image Resizer', shortName: 'Resizer', tagline: 'Resize images to exact dimensions.', description: 'Resize an image to specific pixel dimensions, with an option to lock the aspect ratio.', icon: Layers, category: 'image' },
   { slug: 'image-cropper', name: 'Image Cropper', shortName: 'Cropper', tagline: 'Crop images to the exact area you need.', description: 'Crop an image by dragging a selection box directly on the canvas, then download the result.', icon: Crop, category: 'image' },

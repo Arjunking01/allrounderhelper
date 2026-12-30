@@ -1,5 +1,13 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { X, Sparkles } from 'lucide-react';
 import aiAvatar from '@/assets/ai-character/allrounder-ai-avatar.png';
+import { useHomeCompanionSuggestion } from '@/hooks/useHomeCompanionSuggestion';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useFirstVisitWelcome } from '@/hooks/useFirstVisitWelcome';
+import { useRecentToolsStore } from '@/hooks/useRecentTools';
+import { getContextualFlameSuggestion } from '@/data/flameCompanionData';
 
 /** Human-readable label for the current section, used to give the AI assistant page context. */
 function contextLabelFor(pathname: string): string | null {
@@ -15,28 +23,126 @@ function contextLabelFor(pathname: string): string | null {
 export function FloatingAiButton() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { show: hasHomeSuggestion, action: homeAction, dismiss: dismissHome } = useHomeCompanionSuggestion();
+  const [recentTools] = useRecentToolsStore();
+  const reduceMotion = useReducedMotion();
+  const { show: heroActive } = useFirstVisitWelcome();
+  const [dismissedPaths, setDismissedPaths] = useState<Record<string, boolean>>({});
+  const [routeNudgeReady, setRouteNudgeReady] = useState(false);
 
-  // Don't show on the AI assistant itself — it would float over its own composer.
+  // Brief settle delay on tool pages so Flame suggests a smart next tool after the student
+  // lands, rather than flashing immediately on route transition.
+  useEffect(() => {
+    setRouteNudgeReady(false);
+    if (location.pathname === '/' || location.pathname.startsWith('/ai-assistant')) return;
+    const timer = window.setTimeout(() => setRouteNudgeReady(true), 4500);
+    return () => window.clearTimeout(timer);
+  }, [location.pathname]);
+
   if (location.pathname.startsWith('/ai-assistant')) return null;
+  if (location.pathname === '/' && heroActive) return null;
 
   const context = contextLabelFor(location.pathname);
+  const contextualSuggestion = getContextualFlameSuggestion(
+    location.pathname,
+    recentTools.map((t) => t.path)
+  );
+
+  const isHome = location.pathname === '/';
+  const showHomeNudge = isHome && hasHomeSuggestion;
+  const showToolNudge =
+    !isHome &&
+    routeNudgeReady &&
+    Boolean(contextualSuggestion) &&
+    !dismissedPaths[location.pathname];
+
+  const activeNudge = showHomeNudge
+    ? {
+        title: homeAction.title,
+        subtitle: homeAction.subtitle,
+        path: homeAction.path,
+        badge: 'Flame Tip',
+        onDismiss: dismissHome,
+      }
+    : showToolNudge && contextualSuggestion
+      ? {
+          title: contextualSuggestion.title,
+          subtitle: contextualSuggestion.subtitle,
+          path: contextualSuggestion.path,
+          badge: contextualSuggestion.badge,
+          onDismiss: () => setDismissedPaths((prev) => ({ ...prev, [location.pathname]: true })),
+        }
+      : null;
 
   function open() {
     navigate('/ai-assistant', { state: context ? { pageContext: context, fromPath: location.pathname } : undefined });
   }
 
   return (
-    <button
-      onClick={open}
-      className="fixed right-5 z-40 flex items-center gap-2 rounded-full gradient-brand text-white pl-2 pr-2 min-[360px]:pr-4 py-2 text-sm font-semibold shadow-xl shadow-electric-500/25 hover:brightness-110 active:brightness-95 transition-all"
-      style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
-      aria-label="Ask ALLROUNDER HELPER AI"
-    >
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 p-1">
-        <img src={aiAvatar} alt="" className="h-full w-full object-contain" />
-      </span>
-      <span className="hidden sm:inline">Ask ALLROUNDER HELPER AI</span>
-      <span className="hidden min-[360px]:inline sm:hidden">Ask AI</span>
-    </button>
+    <>
+      <AnimatePresence>
+        {activeNudge && (
+          <motion.div
+            data-floating-ui
+            data-ai-suggestion
+            role="status"
+            initial={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.97 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+            className="fixed right-4 z-40 w-[268px] rounded-2xl glass-panel border border-orange-400/25 p-3.5 shadow-xl"
+            style={{ bottom: 'calc(8.75rem + env(safe-area-inset-bottom, 0px))' }}
+          >
+            <div className="flex items-start gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-500/12">
+                <img src={aiAvatar} alt="" className="h-6 w-6 object-contain" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-orange-500 dark:text-orange-400">
+                  <Sparkles size={10} />
+                  {activeNudge.badge}
+                </span>
+                <p className="mt-0.5 text-xs font-semibold text-navy-900 dark:text-ink-100 truncate">
+                  {activeNudge.title}
+                </p>
+                <p className="mt-0.5 text-[11px] text-navy-500 dark:text-ink-400 leading-snug line-clamp-2">
+                  {activeNudge.subtitle}
+                </p>
+                <Link
+                  to={activeNudge.path}
+                  onClick={activeNudge.onDismiss}
+                  className="mt-2 inline-block text-xs font-semibold text-[#168cff] hover:underline"
+                >
+                  Try it now →
+                </Link>
+              </div>
+              <button
+                type="button"
+                onClick={activeNudge.onDismiss}
+                aria-label="Dismiss suggestion"
+                className="shrink-0 text-navy-400 hover:text-navy-600 dark:hover:text-ink-200"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <button
+        type="button"
+        data-floating-ui
+        onClick={open}
+        className="fixed right-4 z-40 flex items-center gap-2 rounded-full gradient-brand text-white pl-2 pr-2 min-[360px]:pr-4 py-2 text-sm font-semibold shadow-xl shadow-electric-500/25 hover:brightness-110 active:brightness-95 transition-all"
+        style={{ bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))' }}
+        aria-label="Ask ALLROUNDER HELPER AI"
+      >
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 p-1">
+          <img src={aiAvatar} alt="" className="h-full w-full object-contain" />
+        </span>
+        <span className="hidden sm:inline">Ask ALLROUNDER HELPER AI</span>
+        <span className="hidden min-[360px]:inline sm:hidden">Ask AI</span>
+      </button>
+    </>
   );
 }

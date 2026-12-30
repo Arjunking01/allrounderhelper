@@ -2,11 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Sparkles, Calculator, ListTodo, FileText, LayoutDashboard, Star, ArrowRight } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useOnboardingTourStore } from '@/lib/store/onboardingTour';
 import { Button } from './ui/Button';
 import { Logo } from './ui/Logo';
-
-const STORAGE_KEY = 'ar-onboarding-seen';
 
 const SLIDES = [
   {
@@ -43,12 +41,11 @@ const SLIDES = [
 ];
 
 export function OnboardingTour() {
-  const [seen, setSeen] = useLocalStorage(STORAGE_KEY, false);
+  const active = useOnboardingTourStore((s) => s.isOpen);
+  const closeTour = useOnboardingTourStore((s) => s.close);
   const [step, setStep] = useState(0);
-  const [dontShowAgain, setDontShowAgain] = useState(true);
   const dialogRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const active = !seen;
 
   useFocusTrap(dialogRef, active);
 
@@ -63,10 +60,16 @@ export function OnboardingTour() {
     };
   }, [active]);
 
+  // Reset to the first slide each time the tour is (re-)opened, so a manual reopen from
+  // Settings never resumes mid-way through a previous session's viewing.
+  useEffect(() => {
+    if (active) setStep(0);
+  }, [active]);
+
   if (!active) return null;
 
   function close(navigateTo?: string) {
-    if (dontShowAgain) setSeen(true);
+    closeTour();
     if (navigateTo) navigate(navigateTo);
   }
 
@@ -88,7 +91,7 @@ export function OnboardingTour() {
         <div className="flex items-start justify-between gap-4">
           {'brand' in slide && slide.brand ? (
             // Welcome slide: the official emblem, not a generic icon. Transparent PNG, so no tile behind it.
-            <Logo size={56} className="shrink-0 drop-shadow-md" />
+            <Logo size={56} className="shrink-0" />
           ) : (
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl gradient-brand text-white shrink-0">
               <slide.icon size={20} />
@@ -116,16 +119,6 @@ export function OnboardingTour() {
             />
           ))}
         </div>
-
-        <label className="mt-5 flex items-center gap-2 text-xs text-navy-500 dark:text-ink-500">
-          <input
-            type="checkbox"
-            checked={dontShowAgain}
-            onChange={(e) => setDontShowAgain(e.target.checked)}
-            className="rounded border-navy-300"
-          />
-          Don't show this again
-        </label>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <Button variant="ghost" size="sm" onClick={() => close()}>

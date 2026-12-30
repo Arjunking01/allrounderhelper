@@ -13,7 +13,16 @@ export function AiOnboardingDialog() {
   const { displayName, setDisplayName } = usePreferencesStore();
   const [name, setName] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
-  const active = !seen;
+  // A name already on record (most often from the homepage's own first-visit welcome)
+  // means this visitor has already been introduced to the app and already had the chance
+  // to give their name — asking again here would be the exact "repeat onboarding" the
+  // brief asks to avoid. Silently marks itself seen instead of ever rendering.
+  const alreadyIntroduced = Boolean(displayName.trim());
+  const active = !seen && !alreadyIntroduced;
+
+  useEffect(() => {
+    if (!seen && alreadyIntroduced) setSeen(true);
+  }, [seen, alreadyIntroduced, setSeen]);
 
   useFocusTrap(dialogRef, active);
 

@@ -293,6 +293,20 @@ export default function AiAssistantPage() {
       return;
     }
 
+    // Refuse before charging or mutating the conversation when the selected attachments
+    // cannot be handled by any configured route. The prompt and files remain in the composer
+    // so the student can remove/convert the file and retry without losing their work.
+    const hasAnyVisionProvider = imagesAttached ? hasVisionCapableProvider(settings) : true;
+    const hasFormatMatchedVisionProvider = imagesAttached ? hasVisionCapableProvider(settings, imageMimeTypes) : true;
+    if (imagesAttached && !hasAnyVisionProvider) {
+      showToast("I can't analyze this image because no connected AI provider supports image input. Remove the image to send the text question, or connect a vision-capable provider.", 'error');
+      return;
+    }
+    if (imagesAttached && !hasFormatMatchedVisionProvider) {
+      showToast("This image format isn't supported by the connected providers. Re-attach it as a JPEG or PNG, or remove it to send the text question.", 'error');
+      return;
+    }
+
     recordMessage();
 
     let id = activeId;
@@ -332,38 +346,6 @@ export default function AiAssistantPage() {
       return;
     }
 
-    // Honest capability check, BEFORE any provider is invoked: if this message carries real
-    // image data (see attachmentsWithImages \u2014 not just "an image was picked", but the
-    // base64 read genuinely finished) and nothing currently configured can actually view an
-    // image \u2014 or, Phase 1.7, nothing configured supports THIS specific format \u2014 say so
-    // plainly right now rather than silently routing to a text-only model and letting it either
-    // ignore the image or claim it "can't see" something the app never attempted to show it.
-    // The image data still isn't sent in this case (see openAICompatibleProvider's vision
-    // guard), but any accompanying text question still goes through normally below.
-    const hasAnyVisionProvider = imagesAttached ? hasVisionCapableProvider(settings) : true;
-    const hasFormatMatchedVisionProvider = imagesAttached ? hasVisionCapableProvider(settings, imageMimeTypes) : true;
-    if (imagesAttached && !hasAnyVisionProvider) {
-      appendMessage(id, {
-        id: crypto.randomUUID(),
-        role: 'assistant',
-        content: "I don't have a vision-capable AI provider connected right now, so I can't analyze the image you attached. If there's a text question alongside it, I can still help with that.",
-        createdAt: new Date().toISOString(),
-        isSystemNotice: true,
-      });
-    } else if (imagesAttached && !hasFormatMatchedVisionProvider) {
-      // A vision provider IS connected, but none of them support this exact image format
-      // (see providerRegistry's supportsImageFormats \u2014 e.g. a WebP upload with only xAI
-      // configured, which documents jpg/jpeg + png only). Distinct message from "no vision
-      // provider at all" so the student understands the AI can see images in general, just
-      // not this one, rather than assuming vision is broken entirely.
-      appendMessage(id, {
-        id: crypto.randomUUID(),
-        role: 'assistant',
-        content: "The image you attached is in a format the connected AI provider doesn't support (it can view other image types, just not this one), so I can't analyze it. If there's a text question alongside it, I can still help with that, or try re-attaching it as a JPEG or PNG.",
-        createdAt: new Date().toISOString(),
-        isSystemNotice: true,
-      });
-    }
 
     setIsThinking(true);
     setIsGenerating(true);
@@ -886,7 +868,7 @@ export default function AiAssistantPage() {
         <Breadcrumbs items={crumbs} className="hidden sm:flex" />
       </div>
 
-      <header className="mx-auto max-w-7xl px-4 sm:px-6 pt-2 pb-2 sm:pt-6 sm:pb-4 flex items-center justify-between gap-2 sm:gap-3">
+      <header className="mx-auto max-w-7xl px-2.5 sm:px-6 pt-1.5 pb-1.5 sm:pt-5 sm:pb-3 flex items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <button ref={sidebarToggleRef} onClick={() => setShowSidebar((v) => !v)} aria-label="Toggle conversations" className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-navy-200 dark:border-white/10">
             {showSidebar ? <X size={16} /> : <Menu size={16} />}
@@ -992,8 +974,8 @@ export default function AiAssistantPage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 pb-4 sm:pb-10">
-        <div className="grid lg:grid-cols-[260px_1fr] gap-4 h-[calc(100dvh-11.5rem)] min-h-[420px] sm:h-[70dvh] sm:min-h-[520px]">
+      <div className="mx-auto max-w-7xl px-0 sm:px-6 pb-1 sm:pb-8">
+        <div className="grid lg:grid-cols-[260px_1fr] gap-4 h-[calc(100dvh-7.25rem)] min-h-[420px] sm:h-[76dvh] sm:min-h-[520px]">
           <Card className="hidden lg:block p-4">
             <ChatSidebar
               conversations={conversations}
@@ -1053,7 +1035,7 @@ export default function AiAssistantPage() {
             </div>
           </div>
 
-          <Card className="flex flex-col p-0 overflow-hidden">
+          <div className="glass-card-premium flex flex-col overflow-hidden rounded-none border-x-0 sm:rounded-[20px] sm:border-x p-0">
             {showSearch && (
               <ChatSearchBar
                 conversation={active}
@@ -1084,7 +1066,7 @@ export default function AiAssistantPage() {
                     ? 'Assistant replied'
                     : ''}
                 </div>
-                <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto p-5 space-y-4">
+                <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto overflow-x-hidden px-2 py-2.5 sm:p-5 space-y-3.5">
                 {!active || active.messages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center">
                     <div className="text-center mb-1">
@@ -1196,7 +1178,7 @@ export default function AiAssistantPage() {
                 <DailyLimitReached limit={limit} />
               </div>
             ) : (
-            <div className="border-t border-navy-100 dark:border-white/10 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="border-t border-navy-100 dark:border-white/10 px-2.5 pt-2.5 sm:px-4 sm:pt-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <AttachmentBar attachments={pendingAttachments} onChange={setPendingAttachments} />
               {!input.trim() && hasAttachmentText(pendingAttachments) && (
                 <DocumentQuickActions onSelect={(text) => { setInput(text); textareaRef.current?.focus(); }} />
@@ -1217,7 +1199,7 @@ export default function AiAssistantPage() {
                   rows={1}
                   placeholder="Ask anything about your studies..."
                   aria-label="Message"
-                  className="flex-1 resize-none rounded-xl border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-4 py-2.5 text-base sm:text-sm outline-none focus:border-electric-500 focus:ring-2 focus:ring-electric-500/20 max-h-32"
+                  className="min-w-0 flex-1 resize-none rounded-2xl border border-navy-200/80 dark:border-white/12 bg-white/80 dark:bg-[#101319] px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-[#168cff] focus:ring-2 focus:ring-[#168cff]/20 max-h-32"
                 />
                 {settings.voiceEnabled && voice.isSupported && (
                   <Button
@@ -1232,16 +1214,16 @@ export default function AiAssistantPage() {
                 {isGenerating ? (
                   <Button variant="outline" icon={<Square size={15} />} onClick={cancelGeneration}>Stop</Button>
                 ) : (
-                  <Button icon={<Send size={15} />} onClick={() => send()} disabled={!input.trim()}>Send</Button>
+                  <Button aria-label="Send message" icon={<Send size={15} />} onClick={() => send()} disabled={!input.trim()}><span className="hidden sm:inline">Send</span></Button>
                 )}
               </div>
             </div>
             )}
-          </Card>
+          </div>
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 pb-16">
+      <div className="hidden sm:block mx-auto max-w-7xl px-4 sm:px-6 pb-16">
         <PageInfoSection
           about="AI Study Assistant is a full chat interface — conversations, markdown and code rendering, math and diagram support, attachments, and a prompt library. Beyond general chat, it includes seven purpose-built modes (General, Study Assistant, Coding Assistant, Social Media Assistant, Content Creator Assistant, Resume Assistant, and Career Assistant), each applying a different system prompt so responses stay focused on the task you're actually doing."
           tips={[

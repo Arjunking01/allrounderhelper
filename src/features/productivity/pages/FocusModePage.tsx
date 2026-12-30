@@ -7,6 +7,7 @@ import { PageInfoSection } from '@/components/PageInfoSection';
 import { Card, SoftCard } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { getNotificationPermission, requestNotificationPermission, showAppNotification } from '@/services/notificationService';
 import { getProductivityToolBySlug } from '@/data/productivityRegistry';
 import { playBeep, primeAlarmAudio } from '../logic/pomodoroSound';
 import { SOUNDSCAPES, playSoundscape, stopSoundscape, setSoundscapeVolume } from '../logic/focusSoundscape';
@@ -70,23 +71,14 @@ const DURATIONS = [15, 25, 45, 60];
  * using the service worker vite-plugin-pwa already registers for asset caching.
  */
 async function notifyFocusCompletion(body: string): Promise<void> {
-  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-  try {
-    if ('serviceWorker' in navigator) {
-      const registration = await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
-      ]);
-      if (registration && typeof registration.showNotification === 'function') {
-        await registration.showNotification('Focus Mode', { body, tag: 'ar-focus-complete' });
-        return;
-      }
-    }
-    new Notification('Focus Mode', { body, tag: 'ar-focus-complete' });
-  } catch {
-    // Best-effort only — notification delivery is an enhancement, never the source of truth
-    // for phase completion, so a failure here must never surface to the caller.
-  }
+  await showAppNotification({
+    title: 'Focus Mode',
+    body,
+    tag: 'ar-focus-complete',
+    renotify: true,
+    url: '/productivity/focus-mode',
+    category: 'focus',
+  });
 }
 
 export default function FocusModePage() {
@@ -249,18 +241,11 @@ export default function FocusModePage() {
   const soundEnabled = settings.soundEnabled ?? DEFAULT_FOCUS_SETTINGS.soundEnabled;
 
   useEffect(() => {
-    if (typeof Notification !== 'undefined') setNotifPermission(Notification.permission);
+    setNotifPermission(getNotificationPermission());
   }, []);
   async function requestNotifications() {
-    if (typeof Notification === 'undefined') return;
-    try {
-      const result = await Notification.requestPermission();
-      setNotifPermission(result);
-    } catch {
-      // Some embedded/older-browser contexts can reject here instead of resolving 'denied' —
-      // treat it the same as denied rather than leaving an unhandled rejection.
-      setNotifPermission('denied');
-    }
+    const result = await requestNotificationPermission();
+    setNotifPermission(result);
   }
 
   useEffect(() => {

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { clsx } from '@/lib/utils/clsx';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { getNotificationPermission, requestNotificationPermission, showAppNotification } from '@/services/notificationService';
 import { getProductivityToolBySlug } from '@/data/productivityRegistry';
 import { daysRemaining, type CountdownExam, type ExamPriority } from '../logic/examCountdownTypes';
 import type { ToolArticleContent } from '@/components/ToolArticle';
@@ -67,7 +68,7 @@ export default function ExamCountdownPage() {
   const notifTimeouts = useRef(new Map<string, number>());
 
   useEffect(() => {
-    if (typeof Notification !== 'undefined') setNotifPermission(Notification.permission);
+    setNotifPermission(getNotificationPermission());
     const timeouts = notifTimeouts.current;
     return () => {
       timeouts.forEach((id) => window.clearTimeout(id));
@@ -88,7 +89,13 @@ export default function ExamCountdownPage() {
       const msUntil = new Date(exam.date).getTime() - Date.now() - 24 * 60 * 60 * 1000; // 1 day before
       if (msUntil > 0 && msUntil < 30 * 24 * 60 * 60 * 1000) {
         const timeoutId = window.setTimeout(() => {
-          new Notification(`Exam tomorrow: ${exam.name}`, { body: exam.subject || 'Good luck!' });
+          void showAppNotification({
+            title: `Exam tomorrow: ${exam.name}`,
+            body: exam.subject || 'Good luck!',
+            tag: `ar-exam-${exam.id}`,
+            url: '/productivity/exam-countdown',
+            category: 'exams',
+          });
           notifTimeouts.current.delete(exam.id);
         }, msUntil);
         notifTimeouts.current.set(exam.id, timeoutId);
@@ -100,8 +107,7 @@ export default function ExamCountdownPage() {
   }
 
   async function requestNotifications() {
-    if (typeof Notification === 'undefined') return;
-    const result = await Notification.requestPermission();
+    const result = await requestNotificationPermission();
     setNotifPermission(result);
   }
 

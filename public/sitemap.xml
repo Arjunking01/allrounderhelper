@@ -41,6 +41,8 @@
   <url><loc>https://allrounderhelper.vercel.app/productivity/assignment-tracker</loc><priority>0.7</priority></url>
   <url><loc>https://allrounderhelper.vercel.app/productivity/focus-mode</loc><priority>0.7</priority></url>
   <url><loc>https://allrounderhelper.vercel.app/productivity/priority-matrix</loc><priority>0.7</priority></url>
+  <url><loc>https://allrounderhelper.vercel.app/document-tools/pdf-reader</loc><priority>0.7</priority></url>
+  <url><loc>https://allrounderhelper.vercel.app/document-tools/passport-photo-maker</loc><priority>0.7</priority></url>
   <url><loc>https://allrounderhelper.vercel.app/document-tools/merge-pdf</loc><priority>0.7</priority></url>
   <url><loc>https://allrounderhelper.vercel.app/document-tools/split-pdf</loc><priority>0.7</priority></url>
   <url><loc>https://allrounderhelper.vercel.app/document-tools/compress-pdf</loc><priority>0.7</priority></url>
@@ -48,6 +50,7 @@
   <url><loc>https://allrounderhelper.vercel.app/document-tools/rearrange-pdf</loc><priority>0.7</priority></url>
   <url><loc>https://allrounderhelper.vercel.app/document-tools/extract-pdf-pages</loc><priority>0.7</priority></url>
   <url><loc>https://allrounderhelper.vercel.app/document-tools/delete-pdf-pages</loc><priority>0.7</priority></url>
+  <url><loc>https://allrounderhelper.vercel.app/document-tools/unlock-pdf</loc><priority>0.7</priority></url>
   <url><loc>https://allrounderhelper.vercel.app/document-tools/image-to-pdf</loc><priority>0.7</priority></url>
   <url><loc>https://allrounderhelper.vercel.app/document-tools/pdf-to-image</loc><priority>0.7</priority></url>
   <url><loc>https://allrounderhelper.vercel.app/document-tools/word-to-pdf</loc><priority>0.7</priority></url>

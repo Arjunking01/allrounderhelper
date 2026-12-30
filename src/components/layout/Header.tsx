@@ -1,59 +1,51 @@
-import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, X, Search, Settings } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { Search } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { Logo } from '@/components/ui/Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
 import { useCommandPaletteStore } from '@/lib/store/commandPalette';
 import { clsx } from '@/lib/utils/clsx';
 
-const NAV_LINKS = [
-  { label: 'Dashboard', href: '/dashboard' },
-  { label: 'AI Assistant', href: '/ai-assistant' },
-  { label: 'Academic Tools', href: '/academic-tools' },
+const DESKTOP_LINKS = [
+  { label: 'Home', href: '/' },
+  { label: 'Student', href: '/academic-tools' },
   { label: 'Productivity', href: '/productivity' },
-  { label: 'Document Tools', href: '/document-tools' },
-  { label: 'Creator Tools', href: '/creator-tools' },
+  { label: 'PDF & Docs', href: '/document-tools' },
+  { label: 'AI Assistant', href: '/ai-assistant' },
+  { label: 'Dashboard', href: '/dashboard' },
 ];
 
+/**
+ * Slim frosted top utility bar paired with the FloatingBottomNav dock.
+ * Keeps mobile/tablet completely free of redundant hamburger drawers while giving
+ * instant access to brand home, Search (⌘K), offline status, and Theme toggle.
+ */
 export function Header() {
-  const [open, setOpen] = useState(false);
   const openCommandPalette = useCommandPaletteStore((s) => s.open);
 
-  // Every other overlay in the app (Command Palette, dialogs, onboarding) closes on Escape —
-  // the mobile nav panel didn't, which was an inconsistent keyboard trap for anyone using a
-  // physical keyboard (Android tablets, Chromebooks, desktop-width testing of the mobile nav).
-  useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
-    }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
   return (
-    <header className="sticky top-0 z-50 border-b border-navy-100/80 dark:border-white/10 glass">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 gap-3">
-        <Link to="/" className="flex items-center gap-2 font-display text-lg font-semibold shrink-0">
-          <Logo size={36} className="shrink-0" />
-          <span className="hidden sm:inline">
-            ALLROUNDER<span className="text-gradient-brand"> HELPER</span>
+    <header className="sticky top-0 z-50 border-b border-navy-200/60 bg-white/70 backdrop-blur-xl dark:border-white/8 dark:bg-[#050608]/75">
+      <div className="mx-auto flex h-14 max-w-[1120px] items-center justify-between gap-3 px-4 sm:px-6">
+        <Link to="/" className="flex shrink-0 items-center gap-2 font-sans text-[15px] font-semibold tracking-tight">
+          <Logo size={34} className="shrink-0" />
+          <span className="text-navy-900 dark:text-[#f5f6fa]">
+            ALLROUNDER<span className="text-[#168cff]"> HELPER</span>
           </span>
         </Link>
 
-        <nav className="hidden xl:flex items-center gap-1">
-          {NAV_LINKS.map((link) => (
+        <nav className="hidden xl:flex items-center gap-1" aria-label="Desktop navigation">
+          {DESKTOP_LINKS.map((link) => (
             <NavLink
               key={link.href}
               to={link.href}
+              end={link.href === '/'}
               className={({ isActive }) =>
                 clsx(
-                  'relative whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition-colors',
+                  'relative whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
                   isActive
-                    ? 'text-electric-500'
-                    : 'text-navy-600 dark:text-ink-300 hover:text-electric-500'
+                    ? 'text-[#0878ed] dark:text-[#3ba0ff]'
+                    : 'text-navy-600 hover:text-navy-900 dark:text-[#b7bfd3] dark:hover:text-white'
                 )
               }
             >
@@ -62,7 +54,7 @@ export function Header() {
                   {isActive && (
                     <motion.span
                       layoutId="header-nav-active"
-                      className="absolute inset-0 rounded-full bg-electric-500/10"
+                      className="absolute inset-0 rounded-full bg-[#168cff]/12"
                       transition={{ type: 'spring', stiffness: 500, damping: 40 }}
                     />
                   )}
@@ -76,73 +68,28 @@ export function Header() {
         <div className="flex items-center gap-2">
           <OfflineIndicator />
           <button
+            type="button"
             onClick={openCommandPalette}
-            className="hidden sm:flex items-center gap-2 rounded-full border border-navy-200 dark:border-white/10 px-3 py-1.5 text-sm text-navy-500 dark:text-ink-400 hover:border-electric-500 hover:text-electric-500 transition-colors"
+            className="hidden sm:flex items-center gap-2 rounded-full border border-navy-200/80 bg-white/60 px-3 py-1.5 text-xs text-navy-500 transition-colors hover:border-[#168cff]/60 hover:text-[#0878ed] dark:border-white/12 dark:bg-white/6 dark:text-[#b7bfd3] dark:hover:text-white"
             aria-label="Open search (Ctrl+K)"
           >
-            <Search size={14} />
-            <span className="hidden md:inline">Search</span>
-            <kbd className="hidden md:inline whitespace-nowrap text-[10px] font-semibold border border-navy-200 dark:border-white/10 rounded px-1">Ctrl K</kbd>
+            <Search size={13} />
+            <span>Search</span>
+            <kbd className="rounded border border-navy-200/80 px-1 text-[10px] font-medium dark:border-white/15">
+              ⌘K
+            </kbd>
           </button>
           <button
+            type="button"
             onClick={openCommandPalette}
-            className="sm:hidden flex h-9 w-9 items-center justify-center rounded-full border border-navy-200 dark:border-white/10 text-navy-500 dark:text-ink-400"
+            className="sm:hidden flex h-8 w-8 items-center justify-center rounded-full border border-navy-200/80 bg-white/60 text-navy-600 dark:border-white/12 dark:bg-white/6 dark:text-[#b7bfd3]"
             aria-label="Open search"
           >
-            <Search size={16} />
+            <Search size={15} />
           </button>
-          <Link to="/settings" aria-label="Settings" className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full border border-navy-200 dark:border-white/10 text-navy-500 dark:text-ink-400 hover:border-electric-500 hover:text-electric-500 transition-colors">
-            <Settings size={16} />
-          </Link>
           <ThemeToggle />
-          <button
-            className="xl:hidden flex h-9 w-9 items-center justify-center rounded-full border border-navy-200 dark:border-white/10"
-            onClick={() => setOpen((v) => !v)}
-            aria-label="Toggle menu"
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-          >
-            {open ? <X size={16} /> : <Menu size={16} />}
-          </button>
         </div>
       </div>
-
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.nav
-            id="mobile-nav"
-            key="mobile-nav"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="xl:hidden border-t border-navy-100 dark:border-white/10 px-4 py-3 flex flex-col gap-1 overflow-hidden"
-          >
-            {NAV_LINKS.map((link) => (
-              <NavLink
-                key={link.href}
-                to={link.href}
-                onClick={() => setOpen(false)}
-                className={({ isActive }) =>
-                  clsx(
-                    'rounded-xl px-3 py-2.5 text-sm font-medium',
-                    isActive ? 'text-electric-500 bg-electric-500/10' : 'text-navy-600 dark:text-ink-300'
-                  )
-                }
-              >
-                {link.label}
-              </NavLink>
-            ))}
-            <NavLink
-              to="/settings"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => clsx('rounded-xl px-3 py-2.5 text-sm font-medium flex items-center gap-2', isActive ? 'text-electric-500 bg-electric-500/10' : 'text-navy-600 dark:text-ink-300')}
-            >
-              <Settings size={14} /> Settings
-            </NavLink>
-          </motion.nav>
-        )}
-      </AnimatePresence>
     </header>
   );
 }

@@ -6,7 +6,7 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(f
     <div
       ref={ref}
       className={clsx(
-        'glass-panel p-6 sm:p-8',
+        'glass-card-premium rounded-[20px] p-4 sm:p-6',
         className
       )}
       {...props}
@@ -18,7 +18,7 @@ export function SoftCard({ className, ...props }: HTMLAttributes<HTMLDivElement>
   return (
     <div
       className={clsx(
-        'rounded-2xl border border-navy-100 dark:border-white/10 bg-navy-50/60 dark:bg-white/[0.03] p-5',
+        'rounded-2xl border border-navy-200/60 dark:border-white/10 bg-white/55 dark:bg-white/[0.03] p-4 sm:p-5 backdrop-blur-md',
         className
       )}
       {...props}

@@ -70,7 +70,7 @@ export default function AnalyticsPage() {
     <div className="noise-bg min-h-[70vh]">
       <Seo title="Analytics" description="Track your academic performance, study hours, focus time, task completion, and productivity trends in one place." path="/analytics" noindex />
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-10 pb-6">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-4 pb-4 sm:pt-6 sm:pb-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl gradient-brand text-white">

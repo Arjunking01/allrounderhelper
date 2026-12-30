@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Flame, Plus, Trash2 } from 'lucide-react';
 import { ProductivityToolLayout } from '@/components/ProductivityToolLayout';
+import { FlameStreakCelebration, type StreakCelebrationData } from '@/components/FlameStreakCelebration';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -86,6 +87,7 @@ function lastNDays(n: number): Date[] {
 export default function HabitTrackerPage() {
   const [habits, setHabits] = useLocalStorage<Habit[]>('ar-habits', []);
   const [name, setName] = useState('');
+  const [celebration, setCelebration] = useState<StreakCelebrationData | null>(null);
   const addingRef = useRef(false);
   const week = useMemo(() => lastNDays(7), []);
   const month = useMemo(() => last35Days(), []);
@@ -112,8 +114,25 @@ export default function HabitTrackerPage() {
   }
 
   function toggleDay(habitId: string, key: string) {
+    const todayKey = dateKey(new Date());
     setHabits((prev) =>
-      prev.map((h) => (h.id === habitId ? { ...h, completions: { ...h.completions, [key]: !h.completions[key] } } : h))
+      prev.map((h) => {
+        if (h.id !== habitId) return h;
+        const nextDone = !h.completions[key];
+        const updated: Habit = { ...h, completions: { ...h.completions, [key]: nextDone } };
+        if (nextDone && key === todayKey) {
+          const prevBest = bestStreak(h);
+          const nextStreak = currentStreak(updated);
+          if (nextStreak > 0) {
+            setCelebration({
+              habitName: h.name,
+              streak: nextStreak,
+              isNewBest: nextStreak > prevBest,
+            });
+          }
+        }
+        return updated;
+      })
     );
   }
 
@@ -228,6 +247,7 @@ export default function HabitTrackerPage() {
           </div>
         )}
       </Card>
+      <FlameStreakCelebration data={celebration} onClose={() => setCelebration(null)} />
     </ProductivityToolLayout>
   );
 }

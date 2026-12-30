@@ -5,6 +5,7 @@ import { clsx } from '@/lib/utils/clsx';
 import { AiFlameAvatar } from './AiFlameAvatar';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { useToast } from '@/components/ToastProvider';
+import { usePreferencesStore } from '@/lib/store/preferences';
 import { copyToClipboard } from '@/lib/clipboard';
 import { estimateTokens } from '../logic/useConversations';
 import type { ChatMessage } from '../logic/aiTypes';
@@ -60,6 +61,7 @@ function AttachmentThumb({ name, previewUrl }: { name: string; previewUrl: strin
 
 export function ChatMessageBubble({ message, canRegenerate, isGenerating, onEdit, onDelete, onRetry, onContinue, onQuote, onTogglePin }: Props) {
   const { showToast } = useToast();
+  const displayName = usePreferencesStore((s) => s.displayName);
   const [showMoreActions, setShowMoreActions] = useState(false);
   const isUser = message.role === 'user';
   const [editing, setEditing] = useState(false);
@@ -67,7 +69,7 @@ export function ChatMessageBubble({ message, canRegenerate, isGenerating, onEdit
 
   if (message.isSystemNotice && !message.isError) {
     return (
-      <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/30 bg-amber-400/5 px-4 py-3 max-w-2xl">
+      <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/30 bg-amber-400/5 px-4 py-3 max-w-3xl w-full">
         <Info size={15} className="text-amber-500 shrink-0 mt-0.5" />
         <p className="text-sm text-navy-600 dark:text-ink-300">{message.content}</p>
       </div>
@@ -87,7 +89,7 @@ export function ChatMessageBubble({ message, canRegenerate, isGenerating, onEdit
 
   if (message.isError) {
     return (
-      <div className="flex items-start gap-2.5 rounded-xl border border-red-400/30 bg-red-400/5 px-4 py-3 max-w-2xl">
+      <div className="flex items-start gap-2.5 rounded-xl border border-red-400/30 bg-red-400/5 px-4 py-3 max-w-3xl w-full">
         <AlertCircle size={15} className="text-red-500 shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
           <p className="text-sm text-navy-700 dark:text-ink-200">{message.content}</p>
@@ -112,19 +114,27 @@ export function ChatMessageBubble({ message, canRegenerate, isGenerating, onEdit
   }
 
   return (
-    <div className={clsx('flex gap-3 max-w-2xl', isUser && 'ml-auto flex-row-reverse')}>
-      {isUser ? (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full overflow-hidden bg-navy-900 dark:bg-white text-white dark:text-navy-900">
-          <User size={14} />
-        </div>
-      ) : (
-        // The AI's identity in the conversation itself — same flame character as the header,
-        // lit only while this specific message is still streaming. This is the one place the
-        // flame actually needs to live (see AiFlameAvatar.tsx); the header instance mirrors
-        // the overall isThinking/isGenerating state, this one reflects this message.
-        <AiFlameAvatar active={!!message.isStreaming} idleSrc={aiAvatar} size={32} className="shrink-0" />
-      )}
-      <div className={clsx('group relative rounded-2xl px-4 py-3 text-sm leading-relaxed min-w-0 break-words', isUser ? 'bg-navy-900 dark:bg-white text-white dark:text-navy-900' : 'glass-panel')}>
+    <div className={clsx('flex flex-col w-full max-w-3xl', isUser ? 'ml-auto items-end' : 'items-start')}>
+      <div className={clsx('mb-1.5 flex items-center gap-2 px-0.5', isUser && 'flex-row-reverse')}>
+        {isUser ? (
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full overflow-hidden bg-[#168cff] text-white shadow-sm">
+            {displayName ? <span className="text-[11px] font-bold uppercase">{displayName.trim()[0]}</span> : <User size={13} />}
+          </div>
+        ) : (
+          <AiFlameAvatar active={!!message.isStreaming} idleSrc={aiAvatar} size={26} className="shrink-0" />
+        )}
+        <span className="text-[11px] font-semibold tracking-tight text-navy-600 dark:text-[#b7bfd3]">
+          {isUser ? (displayName?.trim() || 'You') : 'ALLROUNDER AI'}
+        </span>
+      </div>
+      <div
+        className={clsx(
+          'group relative rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3 text-sm leading-relaxed min-w-0 break-words',
+          isUser
+            ? 'max-w-[96%] sm:max-w-[82%] bg-gradient-to-br from-[#168cff] to-[#0878ed] text-white shadow-sm'
+            : 'w-full max-w-full sm:w-auto sm:max-w-[95%] glass-card-premium'
+        )}
+      >
         {editing ? (
           <div className="min-w-0 w-full sm:min-w-[240px]">
             <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} aria-label="Edit message" className="w-full rounded-lg border border-electric-500 bg-white dark:bg-navy-900 text-navy-900 dark:text-ink-100 p-2 text-sm outline-none" />
@@ -151,7 +161,7 @@ export function ChatMessageBubble({ message, canRegenerate, isGenerating, onEdit
                 ))}
               </div>
             )}
-            <MarkdownRenderer source={message.content} />
+            <div className="max-w-full overflow-x-auto"><MarkdownRenderer source={message.content} /></div>
             {message.isStreaming && <span className="inline-block w-1.5 h-4 bg-electric-500 animate-pulse ml-0.5 align-middle" aria-hidden="true" />}
             {/* PHASE 2 — the truncated/unknown-completion caveat and the real Continue action
              *  both live here, driven entirely by persisted metadata (never baked into
@@ -182,7 +192,7 @@ export function ChatMessageBubble({ message, canRegenerate, isGenerating, onEdit
                 )}
               </div>
             )}
-            <div className={clsx('flex items-center gap-2 mt-1.5 text-[10px]', isUser ? 'text-white/60 dark:text-navy-500' : 'text-navy-400 dark:text-ink-500')}>
+            <div className={clsx('flex items-center gap-2 mt-1.5 text-[10px]', isUser ? 'text-white/75' : 'text-navy-400 dark:text-ink-500')}>
               <span>{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
               <span>· ~{estimateTokens(message.content)} tok</span>
               {message.modelUsed && <span>· {message.modelUsed}</span>}

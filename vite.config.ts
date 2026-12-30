@@ -26,9 +26,33 @@ export default defineConfig({
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: '/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        file_handlers: [
+          {
+            action: '/document-tools/pdf-reader?launch=file',
+            accept: {
+              'application/pdf': ['.pdf'],
+            },
+          },
+        ],
+        share_target: {
+          action: '/share-pdf',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: {
+            title: 'title',
+            text: 'text',
+            files: [
+              {
+                name: 'pdf',
+                accept: ['application/pdf', '.pdf', 'application/octet-stream'],
+              },
+            ],
+          },
+        },
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff2}'],
+        importScripts: ['/sw-notifications.js'],
         // Any request whose navigation should hit a real static file on the
         // server (not the SPA shell) must be excluded here. Without this,
         // a browser with the service worker already installed will serve
@@ -38,6 +62,7 @@ export default defineConfig({
         // fetch without an active service worker).
         navigateFallbackDenylist: [
           /^\/api/,
+          /^\/share-pdf$/,
           /^\/sitemap\.xml$/,
           /^\/robots\.txt$/,
           /^\/ads\.txt$/,
@@ -49,7 +74,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   build: {
