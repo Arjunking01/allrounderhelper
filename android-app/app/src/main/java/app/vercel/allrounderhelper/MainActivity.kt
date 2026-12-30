@@ -68,11 +68,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val HOST = "allrounderhelper.vercel.app"
-        private val ALLOWED_HOSTS = setOf(
-            "allrounderhelper.vercel.app",
-            "allrounderhelper.com",
-            "www.allrounderhelper.com"
-        )
         private const val BASE_URL = "https://$HOST"
         private const val NATIVE_PDF_PATH = "/__native_pdf__"
         private const val CACHE_PDF_FILENAME = "incoming.pdf"
@@ -298,7 +293,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun interceptNativePdf(request: WebResourceRequest?): WebResourceResponse? {
         val uri = request?.url ?: return null
-        if (uri.host !in ALLOWED_HOSTS || uri.path != NATIVE_PDF_PATH) return null
+        if (uri.host != HOST || uri.path != NATIVE_PDF_PATH) return null
 
         val file = pendingPdfFile
         if (file == null || !file.exists()) {
@@ -454,7 +449,7 @@ class MainActivity : AppCompatActivity() {
             ): Boolean {
                 val uri = request?.url ?: return false
                 val scheme = uri.scheme?.lowercase() ?: return false
-                if ((scheme == "http" || scheme == "https") && uri.host in ALLOWED_HOSTS) {
+                if ((scheme == "http" || scheme == "https") && uri.host == HOST) {
                     return false
                 }
                 return try {
@@ -474,8 +469,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                val parsedHost = url?.let { Uri.parse(it).host }
-                if (parsedHost in ALLOWED_HOSTS) {
+                if (url != null && url.startsWith(BASE_URL)) {
                     view?.evaluateJavascript(BLOB_DOWNLOAD_HOOK_JS, null)
                     flushPendingNativeAttendanceMarks()
                 }

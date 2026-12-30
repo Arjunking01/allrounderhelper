@@ -51,7 +51,6 @@ export default function QrScannerPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
-  const unmountedRef = useRef(false);
   // Reused across every scan frame instead of created per-frame — the live camera loop can
   // run this at up to 60fps, and allocating a full-resolution canvas + ImageData buffer that
   // often would be real, avoidable GC pressure for however long scanning is active.
@@ -66,22 +65,12 @@ export default function QrScannerPage() {
     setCameraActive(false);
   }
 
-  useEffect(() => {
-    unmountedRef.current = false;
-    return () => {
-      unmountedRef.current = true;
-      stopCamera();
-    };
-  }, []);
+  useEffect(() => () => stopCamera(), []);
 
   async function startCamera() {
     setError('');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      if (unmountedRef.current) {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -125,9 +114,10 @@ export default function QrScannerPage() {
       return;
     }
     setError('');
-    const url = URL.createObjectURL(file);
     try {
+      const url = URL.createObjectURL(file);
       const img = await loadImage(url);
+      URL.revokeObjectURL(url);
       const canvas = document.createElement('canvas');
       canvas.width = img.width;
       canvas.height = img.height;
@@ -143,8 +133,6 @@ export default function QrScannerPage() {
       }
     } catch {
       setError('Could not read this image file.');
-    } finally {
-      URL.revokeObjectURL(url);
     }
   }
 

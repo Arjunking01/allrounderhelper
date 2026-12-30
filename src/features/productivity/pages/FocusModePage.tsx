@@ -379,12 +379,8 @@ export default function FocusModePage() {
   }
 
   async function toggleFullscreen() {
-    try {
-      if (!document.fullscreenElement) await containerRef.current?.requestFullscreen?.();
-      else await document.exitFullscreen?.();
-    } catch {
-      // Fullscreen API unsupported or blocked in some WebViews / iOS Safari.
-    }
+    if (!document.fullscreenElement) await containerRef.current?.requestFullscreen();
+    else await document.exitFullscreen();
   }
 
   const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, '0');

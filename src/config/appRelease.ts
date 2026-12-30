@@ -16,7 +16,7 @@ export const LATEST_ANDROID_VERSION_NAME = '1.0.0';
  * `ALLROUNDER-HELPER.apk` inside `public/` to auto-enable 1-tap APK install.
  */
 export const DEFAULT_GITHUB_APK_URL =
-  '/api/download-apk';
+  'https://github.com/Arjunking01/allrounderhelper/releases/latest/download/ALLROUNDER-HELPER.apk';
 
 export const CONFIGURED_ANDROID_APK_URL: string =
   (import.meta.env.VITE_ANDROID_APK_URL as string | undefined)?.trim() || DEFAULT_GITHUB_APK_URL;
@@ -45,19 +45,4 @@ export function detectAndroidNativeApp(): AndroidAppInfo {
     versionName: match[1] || null,
     versionCode: Number.isFinite(parsedCode) ? parsedCode : null,
   };
-}
-
-/**
- * Detects Android devices even when Chrome's "Desktop site" toggle is enabled
- * (which strips "Android" from navigator.userAgent and reports Linux x86_64).
- */
-export function isAndroidDevice(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent || '';
-  const uaDataPlatform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform;
-  return (
-    /Android/i.test(ua) ||
-    uaDataPlatform === 'Android' ||
-    (navigator.maxTouchPoints > 0 && /Linux/i.test(ua) && !/CrOS/i.test(ua))
-  );
 }

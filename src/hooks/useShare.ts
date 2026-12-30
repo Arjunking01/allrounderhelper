@@ -1,4 +1,3 @@
-import { copyToClipboard } from '@/lib/clipboard';
 import { useToast } from '@/components/ToastProvider';
 
 export function useShare() {
@@ -14,7 +13,7 @@ export function useShare() {
       }
     }
     try {
-      await copyToClipboard(text);
+      await navigator.clipboard.writeText(text);
       showToast('Copied — sharing isn\'t supported here, so it\'s on your clipboard instead');
     } catch {
       showToast('Could not share or copy this result', 'error');

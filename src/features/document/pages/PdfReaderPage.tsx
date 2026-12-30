@@ -8,7 +8,7 @@ import { useToast } from '@/components/ToastProvider';
 import { getDocumentToolBySlug } from '@/data/documentToolsRegistry';
 import { formatBytes } from '@/hooks/useToolHistory';
 import { ImmersivePdfViewer } from '@/features/document/components/ImmersivePdfViewer';
-import { CONFIGURED_ANDROID_APK_URL, detectAndroidNativeApp, isAndroidDevice } from '@/config/appRelease';
+import { CONFIGURED_ANDROID_APK_URL, detectAndroidNativeApp } from '@/config/appRelease';
 import {
   consumePendingLaunchedPdf,
   deleteStoredPdf,
@@ -260,7 +260,7 @@ export default function PdfReaderPage() {
       article={article}
     >
       <div className="space-y-5">
-        {isAndroidDevice() && !detectAndroidNativeApp().isNativeApp && (
+        {typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) && !detectAndroidNativeApp().isNativeApp && (
           <Card className="border-[#168cff]/30 bg-[#168cff]/[0.06] p-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">

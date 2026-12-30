@@ -46,14 +46,7 @@ export function useDailyMessageLimit() {
   // displayed remaining count / banner in sync without requiring the user to send a message first.
   useEffect(() => {
     const timer = setTimeout(() => setUsage(readUsage()), msUntilNextMidnight());
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') setUsage(readUsage());
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
+    return () => clearTimeout(timer);
   }, [usage.date]);
 
   const remaining = Math.max(0, DAILY_MESSAGE_LIMIT - usage.count);

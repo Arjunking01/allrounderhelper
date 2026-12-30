@@ -4,7 +4,6 @@ import {
   LATEST_ANDROID_VERSION_CODE,
   LOCAL_FALLBACK_APK_PATH,
   detectAndroidNativeApp,
-  isAndroidDevice,
 } from '@/config/appRelease';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -38,7 +37,7 @@ function isRunningStandalone(): boolean {
 export function useInstallPrompt() {
   const androidApp = useMemo(() => detectAndroidNativeApp(), []);
   const [deferredEvent, setDeferredEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [resolvedApkUrl, setResolvedApkUrl] = useState<string>('');
+  const [resolvedApkUrl, setResolvedApkUrl] = useState<string>(CONFIGURED_ANDROID_APK_URL);
   const [dismissed, setDismissed] = useState(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -57,25 +56,20 @@ export function useInstallPrompt() {
   });
   const [installed, setInstalled] = useState(() => isRunningStandalone() || androidApp.isNativeApp);
 
-  // Verify the same-origin APK download endpoint is live before offering APK install
-  // (prevents ever sending users to a 404 page; falls back smoothly to 1-tap PWA install).
+  // Only check for a hosted APK update URL when running inside an outdated native Android APK.
   useEffect(() => {
-    if (!isAndroidDevice() && !androidApp.isNativeApp) return;
+    if (CONFIGURED_ANDROID_APK_URL || !androidApp.isNativeApp) return;
 
     let cancelled = false;
     (async () => {
-      const candidates = [CONFIGURED_ANDROID_APK_URL, LOCAL_FALLBACK_APK_PATH].filter(Boolean);
-      for (const candidate of candidates) {
-        try {
-          const res = await fetch(candidate, { method: 'HEAD', cache: 'no-store' });
-          const contentType = res.headers.get('content-type') || '';
-          if (!cancelled && res.ok && !contentType.includes('text/html')) {
-            setResolvedApkUrl(candidate);
-            return;
-          }
-        } catch {
-          // Try next candidate or fall back to PWA install.
+      try {
+        const res = await fetch(LOCAL_FALLBACK_APK_PATH, { method: 'HEAD', cache: 'no-store' });
+        const contentType = res.headers.get('content-type') || '';
+        if (!cancelled && res.ok && !contentType.includes('text/html')) {
+          setResolvedApkUrl(LOCAL_FALLBACK_APK_PATH);
         }
+      } catch {
+        // Ignore if no local APK is hosted.
       }
     })();
 
@@ -124,7 +118,7 @@ export function useInstallPrompt() {
     link.remove();
   }, [resolvedApkUrl]);
 
-  const isAndroidBrowser = isAndroidDevice() && !androidApp.isNativeApp && !installed;
+  const isAndroidBrowser = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) && !androidApp.isNativeApp && !installed;
   const useAndroidApkInstall = Boolean(isAndroidBrowser && resolvedApkUrl);
 
   const promptInstall = useCallback(async () => {

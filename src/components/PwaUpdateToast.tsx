@@ -23,16 +23,9 @@ export function PwaUpdateToast() {
       setUpdateReady(true);
     }
 
-    function checkForUpdate() {
-      if (document.visibilityState !== 'visible') return;
-      navigator.serviceWorker.getRegistration().then((reg) => reg?.update()).catch(() => {});
-    }
-
     navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
-    document.addEventListener('visibilitychange', checkForUpdate);
     return () => {
       navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
-      document.removeEventListener('visibilitychange', checkForUpdate);
     };
   }, []);
 

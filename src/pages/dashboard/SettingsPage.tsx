@@ -1,4 +1,3 @@
-import { copyToClipboard } from '@/lib/clipboard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Settings as SettingsIcon, Sun, Moon, Monitor, Download, Share2, Upload, Trash2, Database, Globe, Volume2, HelpCircle, Compass, Bell } from 'lucide-react';
 import { Seo } from '@/components/Seo';
@@ -94,9 +93,7 @@ export default function SettingsPage() {
 
   function exportData() {
     const data = collectAllData();
-    const now = new Date();
-    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `allrounder-helper-backup-${localDate}.json`);
+    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `allrounder-helper-backup-${new Date().toISOString().slice(0, 10)}.json`);
     showToast('Data exported');
   }
 
@@ -128,17 +125,12 @@ export default function SettingsPage() {
           const raw = key === 'ar-theme' && typeof value === 'string' ? value : JSON.stringify(value);
           localStorage.setItem(key, raw);
         }
-        window.dispatchEvent(new Event('ar-attendance-tracker-updated'));
         showToast('Data imported — reload to see changes');
       } catch {
         // Roll back any keys already written in this import to avoid a half-applied backup.
         for (const [key, prev] of previousValues) {
-          try {
-            if (prev === null) localStorage.removeItem(key);
-            else localStorage.setItem(key, prev);
-          } catch {
-            // Best-effort rollback.
-          }
+          if (prev === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, prev);
         }
         showToast('Could not import this backup — your data was not changed', 'error');
       }
@@ -433,7 +425,7 @@ export default function SettingsPage() {
                   }
                 }
                 try {
-                  await copyToClipboard(`${shareData.text} ${shareData.url}`);
+                  await navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
                   showToast('Share link copied — paste it in WhatsApp!');
                 } catch {
                   showToast('Copy https://allrounderhelper.vercel.app to share');

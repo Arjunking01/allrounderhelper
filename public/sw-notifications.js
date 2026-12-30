@@ -147,7 +147,7 @@ self.addEventListener('notificationclick', (event) => {
         const label = status === 'present' ? 'Present' : 'Absent';
         const symbol = status === 'present' ? '✓' : '✗';
         await self.registration.showNotification(`${symbol} ${subjectName} marked ${label}`, {
-          body: 'Saved to Attendance Tracker. Tap to view.',
+          body: 'Attendance updated in ALLROUNDER HELPER. Tap to view your percentages.',
           icon: DEFAULT_ICON,
           badge: DEFAULT_BADGE,
           tag: `ar-attendance-confirm-${subjectId || 'demo'}`,
