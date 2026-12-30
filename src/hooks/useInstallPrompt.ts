@@ -38,7 +38,7 @@ function isRunningStandalone(): boolean {
 export function useInstallPrompt() {
   const androidApp = useMemo(() => detectAndroidNativeApp(), []);
   const [deferredEvent, setDeferredEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [resolvedApkUrl, setResolvedApkUrl] = useState<string>(CONFIGURED_ANDROID_APK_URL);
+  const [resolvedApkUrl, setResolvedApkUrl] = useState<string>('');
   const [dismissed, setDismissed] = useState(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -57,20 +57,25 @@ export function useInstallPrompt() {
   });
   const [installed, setInstalled] = useState(() => isRunningStandalone() || androidApp.isNativeApp);
 
-  // Only check for a hosted APK update URL when running inside an outdated native Android APK.
+  // Verify the same-origin APK download endpoint is live before offering APK install
+  // (prevents ever sending users to a 404 page; falls back smoothly to 1-tap PWA install).
   useEffect(() => {
-    if (CONFIGURED_ANDROID_APK_URL || !androidApp.isNativeApp) return;
+    if (!isAndroidDevice() && !androidApp.isNativeApp) return;
 
     let cancelled = false;
     (async () => {
-      try {
-        const res = await fetch(LOCAL_FALLBACK_APK_PATH, { method: 'HEAD', cache: 'no-store' });
-        const contentType = res.headers.get('content-type') || '';
-        if (!cancelled && res.ok && !contentType.includes('text/html')) {
-          setResolvedApkUrl(LOCAL_FALLBACK_APK_PATH);
+      const candidates = [CONFIGURED_ANDROID_APK_URL, LOCAL_FALLBACK_APK_PATH].filter(Boolean);
+      for (const candidate of candidates) {
+        try {
+          const res = await fetch(candidate, { method: 'HEAD', cache: 'no-store' });
+          const contentType = res.headers.get('content-type') || '';
+          if (!cancelled && res.ok && !contentType.includes('text/html')) {
+            setResolvedApkUrl(candidate);
+            return;
+          }
+        } catch {
+          // Try next candidate or fall back to PWA install.
         }
-      } catch {
-        // Ignore if no local APK is hosted.
       }
     })();
 
