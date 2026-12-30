@@ -133,8 +133,12 @@ export default function SettingsPage() {
       } catch {
         // Roll back any keys already written in this import to avoid a half-applied backup.
         for (const [key, prev] of previousValues) {
-          if (prev === null) localStorage.removeItem(key);
-          else localStorage.setItem(key, prev);
+          try {
+            if (prev === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, prev);
+          } catch {
+            // Best-effort rollback.
+          }
         }
         showToast('Could not import this backup — your data was not changed', 'error');
       }

@@ -62,5 +62,18 @@ export function useLocalStorage<T>(key: string, initialValue: T, serializeForSto
     }
   }, [key, value]);
 
+  const initialRef = useRef(initialValue);
+  initialRef.current = initialValue;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    function onStorage(e: StorageEvent) {
+      if (e.key !== key) return;
+      setValue(readValue(key, initialRef.current));
+    }
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [key]);
+
   return [value, setValue, persistError] as const;
 }

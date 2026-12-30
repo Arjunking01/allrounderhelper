@@ -6,7 +6,7 @@ export const config = { runtime: 'edge' };
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   });
 }
 
@@ -86,6 +86,7 @@ export default async function handler(req: Request): Promise<Response> {
       messages,
       temperature: typeof payload.temperature === 'number' ? payload.temperature : undefined,
       maxOutputTokens: typeof payload.max_tokens === 'number' ? payload.max_tokens : undefined,
+      abortSignal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(24_000) : undefined,
     });
 
     return json({
@@ -94,7 +95,11 @@ export default async function handler(req: Request): Promise<Response> {
         finish_reason: result.finishReason === 'length' ? 'length' : 'stop',
       }],
     });
-  } catch {
-    return json({ error: { message: 'The AI Gateway could not complete this request.' } }, 502);
+  } catch (err) {
+    const isTimeout = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    return json(
+      { error: { message: isTimeout ? 'The AI Gateway timed out — please retry.' : 'The AI Gateway could not complete this request.' } },
+      isTimeout ? 504 : 502
+    );
   }
 }
