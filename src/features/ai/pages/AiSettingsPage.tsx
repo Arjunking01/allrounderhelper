@@ -178,10 +178,10 @@ export default function AiSettingsPage() {
               <input type="range" min={0} max={2} step={0.1} value={settings.presencePenalty} onChange={(e) => updateSettings({ presencePenalty: Number(e.target.value) })} className="mt-1.5 w-full accent-electric-500" />
             </label>
             <label className="text-sm">Max tokens
-              <input type="number" min={1} value={settings.maxTokens} onChange={(e) => updateSettings({ maxTokens: Number(e.target.value) || 1 })} className="mt-1.5 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
+              <input type="number" inputMode="decimal" min={1} value={settings.maxTokens} onChange={(e) => updateSettings({ maxTokens: Number(e.target.value) || 1 })} className="mt-1.5 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
             </label>
             <label className="text-sm">Context length
-              <input type="number" min={512} step={512} value={settings.contextLength} onChange={(e) => updateSettings({ contextLength: Number(e.target.value) || 512 })} className="mt-1.5 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
+              <input type="number" inputMode="decimal" min={512} step={512} value={settings.contextLength} onChange={(e) => updateSettings({ contextLength: Number(e.target.value) || 512 })} className="mt-1.5 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
             </label>
           </div>
         </Card>

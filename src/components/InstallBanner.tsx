@@ -12,6 +12,7 @@ import { useInstallPrompt } from '@/hooks/useInstallPrompt';
 export function InstallBanner() {
   const {
     canInstall,
+    isAndroidApkInstall,
     updateAvailable,
     promptInstall,
     triggerUpdate,
@@ -48,7 +49,9 @@ export function InstallBanner() {
               <p className="text-[11px] text-navy-500 dark:text-ink-400 mt-0.5 leading-snug">
                 {updateAvailable
                   ? 'A newer app version is ready. Tap to update without losing data.'
-                  : 'Install as an app for ad-free fullscreen PDFs & instant daily study.'}
+                  : isAndroidApkInstall
+                    ? 'Get the Android app to open WhatsApp PDFs fullscreen in 1 tap.'
+                    : 'Install as an app for ad-free fullscreen PDFs & instant daily study.'}
               </p>
             </div>
             <button

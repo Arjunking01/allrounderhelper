@@ -48,7 +48,20 @@ import type { PromptTemplate } from '../logic/promptLibrary';
 
 export default function AiAssistantPage() {
   const { settings } = useAISettings();
-  const [chatModeId, setChatModeId] = useState('default');
+  const [chatModeId, setChatModeId] = useState(() => {
+    try {
+      return sessionStorage.getItem('ar-ai-chat-mode') || 'default';
+    } catch {
+      return 'default';
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('ar-ai-chat-mode', chatModeId);
+    } catch {
+      // Non-fatal
+    }
+  }, [chatModeId]);
   const {
     conversations, active, activeId, setActiveId, search, setSearch,
     folderFilter, setFolderFilter,
@@ -95,7 +108,21 @@ export default function AiAssistantPage() {
   useEffect(() => () => abortRef.current?.abort(), []);
   const importInputRef = useRef<HTMLInputElement>(null);
 
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(() => {
+    try {
+      return sessionStorage.getItem('ar-ai-draft-input') || '';
+    } catch {
+      return '';
+    }
+  });
+  useEffect(() => {
+    try {
+      if (input) sessionStorage.setItem('ar-ai-draft-input', input);
+      else sessionStorage.removeItem('ar-ai-draft-input');
+    } catch {
+      // Non-fatal
+    }
+  }, [input]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const displayName = usePreferencesStore((s) => s.displayName);
   const greeting = getGreeting(displayName);

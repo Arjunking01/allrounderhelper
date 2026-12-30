@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { PiggyBank } from 'lucide-react';
 import { CalculatorLayout } from '@/components/CalculatorLayout';
 import { Card, SoftCard } from '@/components/ui/Card';
@@ -10,10 +11,12 @@ import { getToolBySlug } from '@/data/toolsRegistry';
 const tool = getToolBySlug('budget-planner')!;
 
 export default function BudgetPlannerPage() {
-  const [income, setIncome] = useState('');
-  const [needs, setNeeds] = useState('');
-  const [wants, setWants] = useState('');
-  const [savings, setSavings] = useState('');
+  const [budget, setBudget] = useLocalStorage('ar-budget-v1', { income: '', needs: '', wants: '', savings: '' });
+  const { income, needs, wants, savings } = budget;
+  const setIncome = (v: string) => setBudget((b) => ({ ...b, income: v }));
+  const setNeeds = (v: string) => setBudget((b) => ({ ...b, needs: v }));
+  const setWants = (v: string) => setBudget((b) => ({ ...b, wants: v }));
+  const setSavings = (v: string) => setBudget((b) => ({ ...b, savings: v }));
 
   const result = useMemo(
     () => calculateBudget({

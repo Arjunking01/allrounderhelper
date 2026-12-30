@@ -53,11 +53,16 @@ export function ActiveFocusPill() {
   const [timer, setTimer] = useState<ActiveTimerInfo | null>(() => readActiveTimer());
 
   useEffect(() => {
-    setTimer(readActiveTimer());
-    const id = window.setInterval(() => {
-      setTimer(readActiveTimer());
-    }, 1000);
-    return () => window.clearInterval(id);
+    const refresh = () => setTimer(readActiveTimer());
+    refresh();
+    const id = window.setInterval(refresh, 1000);
+    window.addEventListener('storage', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('storage', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [pathname]);
 
   if (!timer || pathname === timer.to) return null;

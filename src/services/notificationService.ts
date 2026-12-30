@@ -59,12 +59,50 @@ const DEFAULT_PREFS: NotificationPreferences = {
   },
 };
 
+
+interface AndroidNotificationBridgeApi {
+  getPermission: () => string;
+  requestPermission: () => void;
+  showNotification: (title: string, body: string, url: string, tag: string) => boolean;
+  showPeriodNotification?: (title: string, body: string, url: string, tag: string, subjectId: string, subjectName: string) => boolean;
+  scheduleNotification: (id: string, delayMs: number, title: string, body: string, url: string, tag: string) => void;
+  schedulePeriodNotification?: (id: string, delayMs: number, title: string, body: string, url: string, tag: string, subjectId: string, subjectName: string) => void;
+  cancelNotification: (id: string) => void;
+}
+
+declare global {
+  interface Window {
+    AndroidNotificationBridge?: AndroidNotificationBridgeApi;
+    __arOnNativeNotificationPermission?: (status: string) => void;
+    __arApplyNativeAttendanceMark?: (subjectId: string, status: 'present' | 'absent') => void;
+  }
+}
+
+function getAndroidNotificationBridge(): AndroidNotificationBridgeApi | null {
+  if (typeof window === 'undefined') return null;
+  const bridge = window.AndroidNotificationBridge;
+  if (bridge && typeof bridge.showNotification === 'function') {
+    return bridge;
+  }
+  return null;
+}
+
 export function isNotificationSupported(): boolean {
-  return typeof window !== 'undefined' && 'Notification' in window;
+  if (typeof window === 'undefined') return false;
+  return Boolean(getAndroidNotificationBridge()) || 'Notification' in window;
 }
 
 export function getNotificationPermission(): NotificationPermissionState {
-  if (!isNotificationSupported()) return 'unsupported';
+  const bridge = getAndroidNotificationBridge();
+  if (bridge) {
+    try {
+      const state = bridge.getPermission();
+      if (state === 'granted' || state === 'denied' || state === 'default') return state;
+    } catch {
+      // Fall through to web check.
+    }
+  }
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
   return Notification.permission;
 }
 
@@ -115,7 +153,7 @@ export function dismissNotificationPrompt(): void {
 
 export function shouldShowNotificationPrompt(): boolean {
   if (!isNotificationSupported()) return false;
-  if (Notification.permission !== 'default') return false;
+  if (getNotificationPermission() !== 'default') return false;
   const prefs = loadNotificationPrefs();
   if (prefs.promptDismissedAt !== null && Date.now() - prefs.promptDismissedAt < PROMPT_COOLDOWN_MS) {
     return false;
@@ -149,6 +187,35 @@ async function getActiveServiceWorkerRegistration(): Promise<ServiceWorkerRegist
  * Requests browser/OS notification permission cleanly (100% client-side, zero network calls).
  */
 export async function requestNotificationPermission(): Promise<NotificationPermissionState> {
+  const bridge = getAndroidNotificationBridge();
+  if (bridge) {
+    const current = getNotificationPermission();
+    if (current === 'granted') {
+      updateNotificationPrefs((prev) => ({ ...prev, enabled: true, promptDismissedAt: null }));
+      return 'granted';
+    }
+    return new Promise<NotificationPermissionState>((resolve) => {
+      let settled = false;
+      const finish = (state: NotificationPermissionState) => {
+        if (settled) return;
+        settled = true;
+        window.__arOnNativeNotificationPermission = undefined;
+        if (state === 'granted') {
+          updateNotificationPrefs((prev) => ({ ...prev, enabled: true, promptDismissedAt: null }));
+        }
+        resolve(state);
+      };
+      window.__arOnNativeNotificationPermission = (raw: string) => {
+        finish(raw === 'granted' ? 'granted' : raw === 'denied' ? 'denied' : 'default');
+      };
+      window.setTimeout(() => finish(getNotificationPermission()), 12000);
+      try {
+        bridge.requestPermission();
+      } catch {
+        finish(getNotificationPermission());
+      }
+    });
+  }
   if (!isNotificationSupported()) return 'unsupported';
   try {
     const result = await Notification.requestPermission();
@@ -166,7 +233,7 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
  * minimal-options retry for strict mobile browsers and a desktop `new Notification()` fallback.
  */
 export async function showAppNotification(payload: AppNotificationPayload): Promise<boolean> {
-  if (!isNotificationSupported() || Notification.permission !== 'granted') {
+  if (!isNotificationSupported() || getNotificationPermission() !== 'granted') {
     return false;
   }
 
@@ -176,6 +243,20 @@ export async function showAppNotification(payload: AppNotificationPayload): Prom
   if (prefs.categories[category] === false) return false;
 
   const tag = payload.tag ?? `ar-${category}-${Date.now()}`;
+
+  const bridge = getAndroidNotificationBridge();
+  if (bridge) {
+    try {
+      const subjectId = typeof payload.data?.subjectId === 'string' ? payload.data.subjectId : '';
+      const subjectName = typeof payload.data?.subjectName === 'string' ? payload.data.subjectName : '';
+      if (subjectId && typeof bridge.showPeriodNotification === 'function') {
+        return Boolean(bridge.showPeriodNotification(payload.title, payload.body, payload.url ?? '/', tag, subjectId, subjectName));
+      }
+      return Boolean(bridge.showNotification(payload.title, payload.body, payload.url ?? '/', tag));
+    } catch {
+      return false;
+    }
+  }
   const icon = payload.icon ?? '/icons/icon-192.png';
   const badge = payload.badge ?? '/icons/notification-badge-96.png';
   const data = {
@@ -250,8 +331,8 @@ export async function showAppNotification(payload: AppNotificationPayload): Prom
  */
 export async function sendTestNotification(): Promise<boolean> {
   return showAppNotification({
-    title: 'ALLROUNDER HELPER Notifications Active',
-    body: 'Exam alerts, calendar reminders, and focus completions will arrive right here in your notification tray.',
+    title: 'ALLROUNDER HELPER',
+    body: 'Alerts active: exam, period & focus reminders arrive right here.',
     url: '/settings',
     tag: 'ar-test-notification',
     renotify: true,
@@ -277,7 +358,39 @@ export async function scheduleBackgroundTimerNotification(params: {
   actions?: RichNotificationAction[];
   data?: Record<string, unknown>;
 }): Promise<void> {
-  if (!isNotificationSupported() || Notification.permission !== 'granted') return;
+  if (!isNotificationSupported() || getNotificationPermission() !== 'granted') return;
+  const bridge = getAndroidNotificationBridge();
+  if (bridge) {
+    try {
+      const delayMs = Math.max(0, Math.round(params.fireAt - Date.now()));
+      const subjectId = typeof params.data?.subjectId === 'string' ? params.data.subjectId : '';
+      const subjectName = typeof params.data?.subjectName === 'string' ? params.data.subjectName : '';
+      if (subjectId && typeof bridge.schedulePeriodNotification === 'function') {
+        bridge.schedulePeriodNotification(
+          params.id,
+          delayMs,
+          params.title,
+          params.body,
+          params.url ?? '/',
+          params.tag ?? params.id,
+          subjectId,
+          subjectName
+        );
+      } else {
+        bridge.scheduleNotification(
+          params.id,
+          delayMs,
+          params.title,
+          params.body,
+          params.url ?? '/',
+          params.tag ?? params.id
+        );
+      }
+      return;
+    } catch {
+      // Fall through to SW if bridge fails.
+    }
+  }
   const registration = await getActiveServiceWorkerRegistration();
   const target = registration?.active ?? navigator.serviceWorker?.controller;
   target?.postMessage({
@@ -287,6 +400,15 @@ export async function scheduleBackgroundTimerNotification(params: {
 }
 
 export async function cancelBackgroundTimerNotification(id: string): Promise<void> {
+  const bridge = getAndroidNotificationBridge();
+  if (bridge) {
+    try {
+      bridge.cancelNotification(id);
+      return;
+    } catch {
+      // Fall through to SW.
+    }
+  }
   const registration = await getActiveServiceWorkerRegistration();
   const target = registration?.active ?? navigator.serviceWorker?.controller;
   target?.postMessage({
@@ -306,8 +428,8 @@ export async function sendPeriodAttendanceNotification(params: {
 }): Promise<boolean> {
   const slotPrefix = params.timeSlot ? `${params.timeSlot} · ` : '';
   return showAppNotification({
-    title: `${params.subjectName} — Period Check-in`,
-    body: `${slotPrefix}Did you attend this class? Tap Present or Absent right here.`,
+    title: `${params.subjectName} · Period`,
+    body: `${slotPrefix}Tap Present or Absent right here.`,
     url: '/academic-tools/attendance-calculator',
     tag: `ar-period-${params.subjectId || 'demo'}`,
     renotify: true,

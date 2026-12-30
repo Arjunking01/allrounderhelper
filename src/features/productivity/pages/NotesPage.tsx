@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StickyNote, Plus, Trash2, Pin, Search, ChevronLeft } from 'lucide-react';
 import { ProductivityToolLayout } from '@/components/ProductivityToolLayout';
 import { PageInfoSection } from '@/components/PageInfoSection';
@@ -56,7 +56,21 @@ function newNote(): Note {
 
 export default function NotesPage() {
   const [notes, setNotes, notesPersistError] = useLocalStorage<Note[]>('ar-notes', []);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(() => {
+    try {
+      return sessionStorage.getItem('ar-notes-active-id') || null;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    try {
+      if (activeId) sessionStorage.setItem('ar-notes-active-id', activeId);
+      else sessionStorage.removeItem('ar-notes-active-id');
+    } catch {
+      // Non-fatal
+    }
+  }, [activeId]);
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState<Note | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -82,25 +96,47 @@ export default function NotesPage() {
   // Auto-save with a short debounce whenever the draft actually changes.
   // Guard against re-saving (and bumping updatedAt) when a note is merely
   // opened for viewing and the draft hasn't diverged from stored content yet.
+  const pendingDraftRef = useRef<Note | null>(null);
+
   useEffect(() => {
-    if (!draft) return;
+    if (!draft) {
+      pendingDraftRef.current = null;
+      return;
+    }
     const original = notes.find((n) => n.id === draft.id);
     const unchanged =
       original &&
       original.title === draft.title &&
       original.content === draft.content &&
+      original.category === draft.category &&
       original.pinned === draft.pinned;
     if (unchanged) {
+      pendingDraftRef.current = null;
       setSaveStatus('idle');
       return;
     }
+    pendingDraftRef.current = draft;
     setSaveStatus('saving');
     const timeout = setTimeout(() => {
-      setNotes((prev) => prev.map((n) => (n.id === draft.id ? { ...draft, updatedAt: new Date().toISOString() } : n)));
+      const toSave = pendingDraftRef.current;
+      if (!toSave) return;
+      pendingDraftRef.current = null;
+      setNotes((prev) => prev.map((n) => (n.id === toSave.id ? { ...toSave, updatedAt: new Date().toISOString() } : n)));
     }, 400);
     return () => clearTimeout(timeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft]);
+
+  // Flush any pending unsaved keystrokes immediately if the user navigates away within 400ms.
+  useEffect(() => {
+    return () => {
+      const toSave = pendingDraftRef.current;
+      if (!toSave) return;
+      pendingDraftRef.current = null;
+      setNotes((prev) => prev.map((n) => (n.id === toSave.id ? { ...toSave, updatedAt: new Date().toISOString() } : n)));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Reconcile the status shown to the student with what actually happened on disk.
   // useLocalStorage's own write effect (fired by the setNotes call above) runs before this

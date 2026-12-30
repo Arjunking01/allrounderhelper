@@ -112,10 +112,13 @@ function checkCompletedFocusSession(): void {
     if (Date.now() < runtime.targetEnd) return;
 
     const phase = runtime.phase ?? 'work';
-    const rawSettings = localStorage.getItem('ar-focus-settings');
-    const settings: FocusSettings = rawSettings
-      ? { ...DEFAULT_FOCUS_SETTINGS, ...(JSON.parse(rawSettings) as Partial<FocusSettings>) }
-      : DEFAULT_FOCUS_SETTINGS;
+    let settings: FocusSettings = DEFAULT_FOCUS_SETTINGS;
+    try {
+      const rawSettings = localStorage.getItem('ar-focus-settings');
+      if (rawSettings) settings = { ...DEFAULT_FOCUS_SETTINGS, ...(JSON.parse(rawSettings) as Partial<FocusSettings>) };
+    } catch {
+      settings = DEFAULT_FOCUS_SETTINGS;
+    }
 
     const minutes =
       phase === 'work'
@@ -127,8 +130,14 @@ function checkCompletedFocusSession(): void {
     const label = phase === 'work' ? (runtime.label?.trim() || 'Focus session') : PHASE_LABEL[phase];
 
     // Log the completed session so study minutes & streaks are never lost.
-    const rawSessions = localStorage.getItem('ar-focus-sessions');
-    const existing: FocusSession[] = rawSessions ? (JSON.parse(rawSessions) as FocusSession[]) : [];
+    let existing: FocusSession[] = [];
+    try {
+      const rawSessions = localStorage.getItem('ar-focus-sessions');
+      const parsed = rawSessions ? (JSON.parse(rawSessions) as unknown) : [];
+      if (Array.isArray(parsed)) existing = parsed as FocusSession[];
+    } catch {
+      existing = [];
+    }
     const nextSessions: FocusSession[] = [
       {
         id: crypto.randomUUID(),
@@ -179,8 +188,14 @@ function checkCompletedPomodoroSession(): void {
     const wasWork = runtime.mode !== 'break';
     if (wasWork) {
       const today = localDateKey(new Date(runtime.targetEnd));
-      const rawStats = localStorage.getItem('ar-pomodoro-stats');
-      const stats: Record<string, number> = rawStats ? (JSON.parse(rawStats) as Record<string, number>) : {};
+      let stats: Record<string, number> = {};
+      try {
+        const rawStats = localStorage.getItem('ar-pomodoro-stats');
+        const parsed = rawStats ? (JSON.parse(rawStats) as unknown) : {};
+        if (parsed && typeof parsed === 'object') stats = parsed as Record<string, number>;
+      } catch {
+        stats = {};
+      }
       stats[today] = (stats[today] ?? 0) + 1;
       localStorage.setItem('ar-pomodoro-stats', JSON.stringify(stats));
     }
@@ -188,8 +203,8 @@ function checkCompletedPomodoroSession(): void {
 
     if (getNotificationPermission() === 'granted') {
       void showAppNotification({
-        title: wasWork ? 'Pomodoro focus complete!' : 'Pomodoro break over!',
-        body: wasWork ? 'Session logged to your daily stats — take a short break.' : 'Ready to start your next Pomodoro?',
+        title: wasWork ? 'Pomodoro complete' : 'Break over',
+        body: wasWork ? 'Session logged — take a short break.' : 'Ready for your next Pomodoro?',
         tag: 'ar-pomodoro-complete',
         url: '/productivity/pomodoro-timer',
         category: 'focus',
@@ -226,7 +241,7 @@ function checkAttendanceShortageReminder(): void {
 
     localStorage.setItem(NOTIFIED_ATTENDANCE_KEY, today);
     void showAppNotification({
-      title: 'Attendance check-in',
+      title: 'Attendance alert',
       body,
       tag: 'ar-attendance-shortage',
       url: '/academic-tools/attendance-calculator',
@@ -299,8 +314,8 @@ function checkAndSchedulePeriodReminders(): void {
         void scheduleBackgroundTimerNotification({
           id: `period-${subject.id}-${todayKey}`,
           fireAt: fireDate.getTime(),
-          title: `${subject.name} — Period Check-in`,
-          body: `${slotPrefix}Did you attend this class? Tap Present or Absent right here.`,
+          title: `${subject.name} · Period`,
+          body: `${slotPrefix}Tap Present or Absent right here.`,
           url: '/academic-tools/attendance-calculator',
           tag: `ar-period-${subject.id}`,
           actions: [
@@ -317,7 +332,11 @@ function checkAndSchedulePeriodReminders(): void {
 
     if (changed) {
       try {
-        localStorage.setItem(NOTIFIED_PERIODS_KEY, JSON.stringify(notifiedMap));
+        const pruned: Record<string, string> = {};
+        for (const [k, v] of Object.entries(notifiedMap)) {
+          if (k.endsWith(`:${todayKey}`)) pruned[k] = v;
+        }
+        localStorage.setItem(NOTIFIED_PERIODS_KEY, JSON.stringify(pruned));
       } catch {
         // Non-fatal.
       }
@@ -342,8 +361,10 @@ export function usePwaReminderScheduler(): void {
     function handleVisibility() {
       if (document.visibilityState === 'visible') {
         checkDueExamReminders();
+        checkAttendanceShortageReminder();
+        checkAndSchedulePeriodReminders();
         checkCompletedFocusSession();
-    checkCompletedPomodoroSession();
+        checkCompletedPomodoroSession();
       }
     }
     document.addEventListener('visibilitychange', handleVisibility);

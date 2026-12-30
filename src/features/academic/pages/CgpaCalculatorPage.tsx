@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { Plus, Trash2, GraduationCap } from 'lucide-react';
 import { CalculatorLayout } from '@/components/CalculatorLayout';
 import { Card } from '@/components/ui/Card';
@@ -16,7 +17,7 @@ interface Row extends SubjectEntry {
 const makeRow = (): Row => ({ id: crypto.randomUUID(), grade: NaN, credit: NaN });
 
 export default function CgpaCalculatorPage() {
-  const [rows, setRows] = useState<Row[]>([makeRow(), makeRow(), makeRow()]);
+  const [rows, setRows] = useLocalStorage<Row[]>('ar-cgpa-rows-v1', [makeRow(), makeRow(), makeRow()]);
 
   const cgpa = useMemo(() => calculateCGPA(rows), [rows]);
   const totalCredits = useMemo(

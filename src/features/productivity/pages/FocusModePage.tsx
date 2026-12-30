@@ -133,7 +133,7 @@ export default function FocusModePage() {
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
   const containerRef = useRef<HTMLDivElement>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const targetEndRef = useRef<number | null>(null);
+  const targetEndRef = useRef<number | null>(resumed.status === 'running' ? (runtime.targetEnd ?? Date.now() + resumed.secondsLeft * 1000) : null);
   // Guards against finishPhase() firing twice for the same phase: the 1s interval and the
   // visibilitychange-triggered tick (fired when returning from a backgrounded/locked tab) can
   // both observe "remaining <= 0" for the same deadline before the interval is torn down,
@@ -444,16 +444,16 @@ article={article}
             <SoftCard className="w-full max-w-sm">
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <label className="text-sm">Focus (min)
-                  <input type="number" min={1} value={settings.workMinutes} onChange={(e) => setSettings({ ...settings, workMinutes: Number(e.target.value) || 1 })} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
+                  <input type="number" inputMode="decimal" min={1} value={settings.workMinutes} onChange={(e) => setSettings({ ...settings, workMinutes: Number(e.target.value) || 1 })} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
                 </label>
                 <label className="text-sm">Short break (min)
-                  <input type="number" min={1} value={settings.shortBreakMinutes} onChange={(e) => setSettings({ ...settings, shortBreakMinutes: Number(e.target.value) || 1 })} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
+                  <input type="number" inputMode="decimal" min={1} value={settings.shortBreakMinutes} onChange={(e) => setSettings({ ...settings, shortBreakMinutes: Number(e.target.value) || 1 })} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
                 </label>
                 <label className="text-sm">Long break (min)
-                  <input type="number" min={1} value={settings.longBreakMinutes} onChange={(e) => setSettings({ ...settings, longBreakMinutes: Number(e.target.value) || 1 })} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
+                  <input type="number" inputMode="decimal" min={1} value={settings.longBreakMinutes} onChange={(e) => setSettings({ ...settings, longBreakMinutes: Number(e.target.value) || 1 })} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
                 </label>
                 <label className="text-sm">Sessions until long break
-                  <input type="number" min={2} max={8} value={settings.sessionsUntilLongBreak} onChange={(e) => setSettings({ ...settings, sessionsUntilLongBreak: Number(e.target.value) || 4 })} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
+                  <input type="number" inputMode="decimal" min={2} max={8} value={settings.sessionsUntilLongBreak} onChange={(e) => setSettings({ ...settings, sessionsUntilLongBreak: Number(e.target.value) || 4 })} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
                 </label>
               </div>
               <label className="flex items-center gap-2 text-sm mb-3">
@@ -510,7 +510,7 @@ article={article}
                   </button>
                 ))}
                 <input
-                  type="number" min={1} placeholder="Custom" value={DURATIONS.includes(settings.workMinutes) ? '' : settings.workMinutes}
+                  type="number" inputMode="decimal" min={1} placeholder="Custom" value={DURATIONS.includes(settings.workMinutes) ? '' : settings.workMinutes}
                   onChange={(e) => e.target.value && setSettings({ ...settings, workMinutes: Number(e.target.value) })}
                   className="w-20 rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-2 py-1.5 text-sm text-center outline-none focus:border-electric-500"
                 />

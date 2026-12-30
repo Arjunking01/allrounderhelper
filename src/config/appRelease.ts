@@ -15,8 +15,11 @@ export const LATEST_ANDROID_VERSION_NAME = '1.0.0';
  * Set `VITE_ANDROID_APK_URL` in Vercel Environment Variables, or place
  * `ALLROUNDER-HELPER.apk` inside `public/` to auto-enable 1-tap APK install.
  */
+export const DEFAULT_GITHUB_APK_URL =
+  'https://github.com/Arjunking01/allrounderhelper/releases/latest/download/ALLROUNDER-HELPER.apk';
+
 export const CONFIGURED_ANDROID_APK_URL: string =
-  (import.meta.env.VITE_ANDROID_APK_URL as string | undefined)?.trim() || '';
+  (import.meta.env.VITE_ANDROID_APK_URL as string | undefined)?.trim() || DEFAULT_GITHUB_APK_URL;
 
 export const LOCAL_FALLBACK_APK_PATH = '/ALLROUNDER-HELPER.apk';
 

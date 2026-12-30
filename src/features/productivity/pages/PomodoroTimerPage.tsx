@@ -153,14 +153,14 @@ export default function PomodoroTimerPage() {
       }
       return;
     }
-    const deadline = Date.now() + secondsLeft * 1000;
+    const deadline = (pomodoroRuntime.status === 'running' && typeof pomodoroRuntime.targetEnd === 'number' && pomodoroRuntime.targetEnd > Date.now()) ? pomodoroRuntime.targetEnd : Date.now() + secondsLeft * 1000;
     targetEndRef.current = deadline;
     firedRef.current = false;
     setPomodoroRuntime({ status: 'running', mode, targetEnd: deadline, secondsLeft });
     void scheduleBackgroundTimerNotification({
       id: 'pomodoro-session',
       fireAt: deadline,
-      title: mode === 'work' ? 'Pomodoro focus complete!' : 'Pomodoro break over!',
+      title: mode === 'work' ? 'Pomodoro complete' : 'Break over',
       body: mode === 'work' ? 'Great session — take a short break.' : 'Time to start your next focus block.',
       url: '/productivity/pomodoro-timer',
       tag: 'ar-pomodoro-complete',
@@ -201,7 +201,7 @@ export default function PomodoroTimerPage() {
     setPomodoroRuntime({ status: 'idle', mode: currentMode === 'work' ? 'break' : 'work', targetEnd: null, secondsLeft: 0 });
     if (document.visibilityState === 'hidden') {
       void showAppNotification({
-        title: currentMode === 'work' ? 'Pomodoro focus complete!' : 'Pomodoro break over!',
+        title: currentMode === 'work' ? 'Pomodoro complete' : 'Break over',
         body: currentMode === 'work' ? 'Great session — take a short break.' : 'Ready for your next Pomodoro?',
         tag: 'ar-pomodoro-complete',
         url: '/productivity/pomodoro-timer',
@@ -315,7 +315,7 @@ export default function PomodoroTimerPage() {
                 <label className="text-sm">
                   Work (min)
                   <input
-                    type="number" min={1} max={180} value={workInput}
+                    type="number" inputMode="decimal" min={1} max={180} value={workInput}
                     onChange={(e) => setWorkInput(e.target.value)}
                     onBlur={(e) => commitWorkMinutes(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
@@ -325,7 +325,7 @@ export default function PomodoroTimerPage() {
                 <label className="text-sm">
                   Break (min)
                   <input
-                    type="number" min={1} max={60} value={breakInput}
+                    type="number" inputMode="decimal" min={1} max={60} value={breakInput}
                     onChange={(e) => setBreakInput(e.target.value)}
                     onBlur={(e) => commitBreakMinutes(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}

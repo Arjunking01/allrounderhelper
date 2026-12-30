@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Clock, FileUp, Smartphone, Trash2 } from 'lucide-react';
+import { BookOpen, Clock, Download, FileUp, Smartphone, Trash2 } from 'lucide-react';
 import { DocumentToolLayout } from '@/components/DocumentToolLayout';
 import type { ToolArticleContent } from '@/components/ToolArticle';
 import { Card } from '@/components/ui/Card';
@@ -8,6 +8,7 @@ import { useToast } from '@/components/ToastProvider';
 import { getDocumentToolBySlug } from '@/data/documentToolsRegistry';
 import { formatBytes } from '@/hooks/useToolHistory';
 import { ImmersivePdfViewer } from '@/features/document/components/ImmersivePdfViewer';
+import { CONFIGURED_ANDROID_APK_URL, detectAndroidNativeApp } from '@/config/appRelease';
 import {
   consumePendingLaunchedPdf,
   deleteStoredPdf,
@@ -259,6 +260,34 @@ export default function PdfReaderPage() {
       article={article}
     >
       <div className="space-y-5">
+        {typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) && !detectAndroidNativeApp().isNativeApp && (
+          <Card className="border-[#168cff]/30 bg-[#168cff]/[0.06] p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0878ed]/15 text-[#0878ed] dark:text-[#57b2ff]">
+                  <Smartphone size={18} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-navy-900 dark:text-white leading-tight">
+                    Open WhatsApp PDFs in 1 tap (like Acrobat)
+                  </p>
+                  <p className="mt-0.5 text-xs text-navy-600 dark:text-[#b7bfd3] leading-snug">
+                    Install the small Android app once so ALLROUNDER HELPER appears right inside Android&apos;s &ldquo;Open with&rdquo; menu — auto-updates live from the web.
+                  </p>
+                </div>
+              </div>
+              <a
+                href={CONFIGURED_ANDROID_APK_URL}
+                download="ALLROUNDER-HELPER.apk"
+                rel="noopener noreferrer"
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-[#2699ff] to-[#0878ed] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:brightness-110"
+              >
+                <Download size={14} />
+                Get Android App
+              </a>
+            </div>
+          </Card>
+        )}
         <Card>
           <div
             onDragOver={(e) => {

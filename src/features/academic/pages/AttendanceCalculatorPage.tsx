@@ -393,7 +393,7 @@ export default function AttendanceCalculatorPage() {
                       Already attended (optional)
                     </label>
                     <input
-                      type="number"
+                      type="number" inputMode="decimal"
                       min="0"
                       value={newAttended}
                       onChange={(e) => setNewAttended(e.target.value)}
@@ -406,7 +406,7 @@ export default function AttendanceCalculatorPage() {
                       Total held so far (optional)
                     </label>
                     <input
-                      type="number"
+                      type="number" inputMode="decimal"
                       min="0"
                       value={newTotal}
                       onChange={(e) => setNewTotal(e.target.value)}
@@ -569,7 +569,7 @@ export default function AttendanceCalculatorPage() {
                                 Attended
                               </label>
                               <input
-                                type="number"
+                                type="number" inputMode="decimal"
                                 min="0"
                                 value={editAttended}
                                 onChange={(e) => setEditAttended(e.target.value)}
@@ -581,7 +581,7 @@ export default function AttendanceCalculatorPage() {
                                 Total held
                               </label>
                               <input
-                                type="number"
+                                type="number" inputMode="decimal"
                                 min="0"
                                 value={editTotal}
                                 onChange={(e) => setEditTotal(e.target.value)}

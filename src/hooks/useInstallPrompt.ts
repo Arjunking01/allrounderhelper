@@ -118,7 +118,14 @@ export function useInstallPrompt() {
     link.remove();
   }, [resolvedApkUrl]);
 
+  const isAndroidBrowser = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) && !androidApp.isNativeApp && !installed;
+  const useAndroidApkInstall = Boolean(isAndroidBrowser && resolvedApkUrl);
+
   const promptInstall = useCallback(async () => {
+    if (useAndroidApkInstall) {
+      triggerApkUpdate();
+      return;
+    }
     if (!deferredEvent) return;
     await deferredEvent.prompt();
     const choice = await deferredEvent.userChoice;
@@ -126,7 +133,7 @@ export function useInstallPrompt() {
       setInstalled(true);
     }
     setDeferredEvent(null);
-  }, [deferredEvent]);
+  }, [deferredEvent, triggerApkUpdate, useAndroidApkInstall]);
 
   const dismiss = useCallback(() => {
     setDismissed(true);
@@ -147,7 +154,8 @@ export function useInstallPrompt() {
   }, []);
 
   return {
-    canInstall: !dismissed && !installed && !!deferredEvent,
+    canInstall: !dismissed && !installed && (useAndroidApkInstall || !!deferredEvent),
+    isAndroidApkInstall: useAndroidApkInstall,
     updateAvailable,
     promptInstall,
     triggerUpdate: triggerApkUpdate,

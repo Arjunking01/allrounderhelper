@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { Plus, Trash2, BookOpenCheck } from 'lucide-react';
 import { CalculatorLayout } from '@/components/CalculatorLayout';
 import { Card } from '@/components/ui/Card';
@@ -17,7 +18,7 @@ interface Row extends SubjectEntry {
 const makeRow = (): Row => ({ id: crypto.randomUUID(), name: '', grade: NaN, credit: NaN });
 
 export default function SgpaCalculatorPage() {
-  const [rows, setRows] = useState<Row[]>([makeRow(), makeRow(), makeRow()]);
+  const [rows, setRows] = useLocalStorage<Row[]>('ar-sgpa-rows-v1', [makeRow(), makeRow(), makeRow()]);
   const sgpa = useMemo(() => calculateSGPA(rows), [rows]);
   const totalCredits = useMemo(() => rows.reduce((s, r) => (isNaN(r.credit) ? s : s + r.credit), 0), [rows]);
 

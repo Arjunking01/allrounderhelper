@@ -246,11 +246,11 @@ export function ImageTransformWorkspace({
                 <div className="grid grid-cols-2 gap-3">
                   <label className="text-sm">
                     Width (px)
-                    <input type="number" value={width} onChange={(e) => onWidthChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
+                    <input type="number" inputMode="decimal" value={width} onChange={(e) => onWidthChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
                   </label>
                   <label className="text-sm">
                     Height (px)
-                    <input type="number" value={height} onChange={(e) => onHeightChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
+                    <input type="number" inputMode="decimal" value={height} onChange={(e) => onHeightChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-3 py-2 outline-none focus:border-electric-500" />
                   </label>
                   <label className="col-span-2 flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={lockAspect} onChange={(e) => setLockAspect(e.target.checked)} className="accent-electric-500" />

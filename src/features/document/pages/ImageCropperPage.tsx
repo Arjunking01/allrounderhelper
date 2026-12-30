@@ -231,19 +231,19 @@ export default function ImageCropperPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
                 <label className="text-xs">
                   X (px)
-                  <input type="number" min={0} max={displaySize.width} value={Math.round(selection.x)} onChange={(e) => updateSelectionField('x', Number(e.target.value))} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-2.5 py-1.5 text-sm outline-none focus:border-electric-500" />
+                  <input type="number" inputMode="decimal" min={0} max={displaySize.width} value={Math.round(selection.x)} onChange={(e) => updateSelectionField('x', Number(e.target.value))} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-2.5 py-1.5 text-sm outline-none focus:border-electric-500" />
                 </label>
                 <label className="text-xs">
                   Y (px)
-                  <input type="number" min={0} max={displaySize.height} value={Math.round(selection.y)} onChange={(e) => updateSelectionField('y', Number(e.target.value))} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-2.5 py-1.5 text-sm outline-none focus:border-electric-500" />
+                  <input type="number" inputMode="decimal" min={0} max={displaySize.height} value={Math.round(selection.y)} onChange={(e) => updateSelectionField('y', Number(e.target.value))} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-2.5 py-1.5 text-sm outline-none focus:border-electric-500" />
                 </label>
                 <label className="text-xs">
                   Width (px)
-                  <input type="number" min={0} max={displaySize.width} value={Math.round(selection.w)} onChange={(e) => updateSelectionField('w', Number(e.target.value))} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-2.5 py-1.5 text-sm outline-none focus:border-electric-500" />
+                  <input type="number" inputMode="decimal" min={0} max={displaySize.width} value={Math.round(selection.w)} onChange={(e) => updateSelectionField('w', Number(e.target.value))} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-2.5 py-1.5 text-sm outline-none focus:border-electric-500" />
                 </label>
                 <label className="text-xs">
                   Height (px)
-                  <input type="number" min={0} max={displaySize.height} value={Math.round(selection.h)} onChange={(e) => updateSelectionField('h', Number(e.target.value))} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-2.5 py-1.5 text-sm outline-none focus:border-electric-500" />
+                  <input type="number" inputMode="decimal" min={0} max={displaySize.height} value={Math.round(selection.h)} onChange={(e) => updateSelectionField('h', Number(e.target.value))} className="mt-1 w-full rounded-lg border border-navy-200 dark:border-white/10 bg-white dark:bg-navy-900/60 px-2.5 py-1.5 text-sm outline-none focus:border-electric-500" />
                 </label>
                 <p className="col-span-2 sm:col-span-4 text-xs text-navy-400 dark:text-ink-500">Prefer typing over dragging? Adjust these values directly — they stay in sync with the selection box above.</p>
               </div>

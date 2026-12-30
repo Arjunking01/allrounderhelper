@@ -93,7 +93,9 @@ export default function SettingsPage() {
 
   function exportData() {
     const data = collectAllData();
-    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `allrounder-helper-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    const now = new Date();
+    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `allrounder-helper-backup-${localDate}.json`);
     showToast('Data exported');
   }
 
@@ -125,6 +127,7 @@ export default function SettingsPage() {
           const raw = key === 'ar-theme' && typeof value === 'string' ? value : JSON.stringify(value);
           localStorage.setItem(key, raw);
         }
+        window.dispatchEvent(new Event('ar-attendance-tracker-updated'));
         showToast('Data imported — reload to see changes');
       } catch {
         // Roll back any keys already written in this import to avoid a half-applied backup.

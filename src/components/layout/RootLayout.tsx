@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { OnboardingTour } from '@/components/OnboardingTour';
@@ -20,6 +20,24 @@ export function RootLayout() {
   usePwaReminderScheduler();
   const mainRef = useRef<HTMLDivElement>(null);
   const isFirstRender = useRef(true);
+  const [isOffline, setIsOffline] = useState(() => (typeof navigator !== 'undefined' ? !navigator.onLine : false));
+
+  useEffect(() => {
+    const onOffline = () => setIsOffline(true);
+    const onOnline = () => setIsOffline(false);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    window.__arApplyNativeAttendanceMark = (subjectId: string, status: 'present' | 'absent') => {
+      if (subjectId && (status === 'present' || status === 'absent')) {
+        markSubjectById(subjectId, status);
+      }
+    };
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+      window.__arApplyNativeAttendanceMark = undefined;
+    };
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -95,7 +113,7 @@ export function RootLayout() {
   }, [navigate]);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-[100dvh] flex-col">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[300] focus:rounded-xl focus:bg-electric-500 focus:text-white focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:shadow-lg"
@@ -103,6 +121,11 @@ export function RootLayout() {
         Skip to main content
       </a>
       <Header />
+      {isOffline && (
+        <div role="status" aria-live="polite" className="bg-amber-500/15 border-b border-amber-500/25 px-4 py-1.5 text-center text-xs font-medium text-amber-800 dark:text-amber-200">
+          You’re offline — local tools, Attendance Tracker & cached PDFs still work.
+        </div>
+      )}
       <div id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
         <HubSwitcher />
         <Outlet />

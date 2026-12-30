@@ -1,7 +1,12 @@
 package app.vercel.allrounderhelper
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AlarmManager
 import android.app.DownloadManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.pm.PackageManager
 import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Color
@@ -27,6 +32,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -109,6 +115,138 @@ class MainActivity : AppCompatActivity() {
         if (callback == null) return@registerForActivityResult
         val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
         callback.onReceiveValue(uris)
+    }
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val state = if (granted) "granted" else "denied"
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "window.__arOnNativeNotificationPermission && window.__arOnNativeNotificationPermission('$state');",
+                null
+            )
+        }
+    }
+
+    private inner class AndroidNotificationBridge {
+        @JavascriptInterface
+        fun getPermission(): String {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return "granted"
+            val granted = ContextCompat.checkSelfPermission(
+                this@MainActivity,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            return if (granted) "granted" else "default"
+        }
+
+        @JavascriptInterface
+        fun requestPermission() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                runOnUiThread {
+                    webView.evaluateJavascript(
+                        "window.__arOnNativeNotificationPermission && window.__arOnNativeNotificationPermission('granted');",
+                        null
+                    )
+                }
+                return
+            }
+            if (getPermission() == "granted") {
+                runOnUiThread {
+                    webView.evaluateJavascript(
+                        "window.__arOnNativeNotificationPermission && window.__arOnNativeNotificationPermission('granted');",
+                        null
+                    )
+                }
+                return
+            }
+            runOnUiThread {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
+        @JavascriptInterface
+        fun showNotification(title: String, body: String, url: String, tag: String): Boolean {
+            return NotificationAlarmReceiver.postNativeNotification(
+                this@MainActivity,
+                title,
+                body,
+                url,
+                tag
+            )
+        }
+
+        @JavascriptInterface
+        fun showPeriodNotification(title: String, body: String, url: String, tag: String, subjectId: String, subjectName: String): Boolean {
+            return NotificationAlarmReceiver.postNativeNotification(
+                this@MainActivity,
+                title,
+                body,
+                url,
+                tag,
+                subjectId,
+                subjectName
+            )
+        }
+
+        @JavascriptInterface
+        fun scheduleNotification(id: String, delayMs: Long, title: String, body: String, url: String, tag: String) {
+            schedulePeriodNotification(id, delayMs, title, body, url, tag, "", "")
+        }
+
+        @JavascriptInterface
+        fun schedulePeriodNotification(id: String, delayMs: Long, title: String, body: String, url: String, tag: String, subjectId: String, subjectName: String) {
+            if (delayMs <= 0L) {
+                showPeriodNotification(title, body, url, tag, subjectId, subjectName)
+                return
+            }
+            try {
+                val alarmIntent = Intent(this@MainActivity, NotificationAlarmReceiver::class.java).apply {
+                    putExtra(NotificationAlarmReceiver.EXTRA_TITLE, title)
+                    putExtra(NotificationAlarmReceiver.EXTRA_BODY, body)
+                    putExtra(NotificationAlarmReceiver.EXTRA_URL, url)
+                    putExtra(NotificationAlarmReceiver.EXTRA_TAG, tag.ifBlank { id })
+                    putExtra(NotificationAlarmReceiver.EXTRA_SUBJECT_ID, subjectId)
+                    putExtra(NotificationAlarmReceiver.EXTRA_SUBJECT_NAME, subjectName)
+                }
+                val requestCode = (id.hashCode() and 0x7fffffff)
+                val pendingIntent = PendingIntent.getBroadcast(
+                    this@MainActivity,
+                    requestCode,
+                    alarmIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                val triggerAt = System.currentTimeMillis() + delayMs
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+                } else {
+                    am.set(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+                }
+            } catch (_: Exception) {
+                // Non-fatal
+            }
+        }
+
+        @JavascriptInterface
+        fun cancelNotification(id: String) {
+            try {
+                val alarmIntent = Intent(this@MainActivity, NotificationAlarmReceiver::class.java)
+                val requestCode = (id.hashCode() and 0x7fffffff)
+                val pendingIntent = PendingIntent.getBroadcast(
+                    this@MainActivity,
+                    requestCode,
+                    alarmIntent,
+                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                )
+                if (pendingIntent != null) {
+                    val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                    am.cancel(pendingIntent)
+                }
+            } catch (_: Exception) {
+                // Non-fatal
+            }
+        }
     }
 
     private inner class AndroidDownloadBridge {
@@ -262,7 +400,9 @@ class MainActivity : AppCompatActivity() {
         settings.userAgentString =
             "${settings.userAgentString} AllrounderHelperAndroid/${BuildConfig.VERSION_NAME} (vc:${BuildConfig.VERSION_CODE})"
 
+        NotificationAlarmReceiver.ensureChannel(this)
         webView.addJavascriptInterface(AndroidDownloadBridge(), "AndroidDownloadBridge")
+        webView.addJavascriptInterface(AndroidNotificationBridge(), "AndroidNotificationBridge")
 
         webView.setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
             if (url.startsWith("http://") || url.startsWith("https://")) {
@@ -331,6 +471,7 @@ class MainActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 if (url != null && url.startsWith(BASE_URL)) {
                     view?.evaluateJavascript(BLOB_DOWNLOAD_HOOK_JS, null)
+                    flushPendingNativeAttendanceMarks()
                 }
             }
 
@@ -371,8 +512,28 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        if (!handleIncomingPdfIntent(intent)) {
+        if (!handleIncomingPdfIntent(intent) && !handleNotificationNavIntent(intent)) {
             webView.loadUrl(BASE_URL)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) {
+            flushPendingNativeAttendanceMarks()
+        }
+    }
+
+    private fun flushPendingNativeAttendanceMarks() {
+        val pending = NotificationAlarmReceiver.drainPendingAttendanceMarks(this)
+        if (pending.isEmpty()) return
+        for ((sid, st) in pending) {
+            val safeSid = sid.replace("'", "")
+            val safeSt = if (st == "present") "present" else "absent"
+            webView.evaluateJavascript(
+                "window.__arApplyNativeAttendanceMark && window.__arApplyNativeAttendanceMark('$safeSid','$safeSt');",
+                null
+            )
         }
     }
 
@@ -393,7 +554,16 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIncomingPdfIntent(intent)
+        if (!handleIncomingPdfIntent(intent)) {
+            handleNotificationNavIntent(intent)
+        }
+    }
+
+    private fun handleNotificationNavIntent(intent: Intent?): Boolean {
+        val navUrl = intent?.getStringExtra(NotificationAlarmReceiver.EXTRA_NAV_URL)
+        if (navUrl.isNullOrBlank() || !navUrl.startsWith("/")) return false
+        webView.loadUrl("$BASE_URL$navUrl")
+        return true
     }
 
     private fun handleIncomingPdfIntent(intent: Intent?): Boolean {

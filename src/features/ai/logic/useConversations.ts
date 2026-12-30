@@ -149,7 +149,25 @@ export function useConversations(defaultProviderId: string) {
   function setConversations(updater: (prev: Conversation[]) => Conversation[]) {
     setStoredConversations((prev) => updater(prev.map(sanitizeConversation).filter((c): c is Conversation => c !== null)));
   }
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const ACTIVE_CONV_KEY = 'ar-ai-active-conv-id';
+  const [activeId, setActiveIdState] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      return window.sessionStorage.getItem(ACTIVE_CONV_KEY) || null;
+    } catch {
+      return null;
+    }
+  });
+  function setActiveId(nextId: string | null) {
+    setActiveIdState(nextId);
+    if (typeof window === 'undefined') return;
+    try {
+      if (nextId) window.sessionStorage.setItem(ACTIVE_CONV_KEY, nextId);
+      else window.sessionStorage.removeItem(ACTIVE_CONV_KEY);
+    } catch {
+      // ignore
+    }
+  }
   const [search, setSearch] = useState('');
   const [folderFilter, setFolderFilter] = useState<ConversationFolder | 'all' | 'pinned' | 'archived' | 'deleted'>('all');
 
