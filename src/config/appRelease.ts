@@ -46,3 +46,18 @@ export function detectAndroidNativeApp(): AndroidAppInfo {
     versionCode: Number.isFinite(parsedCode) ? parsedCode : null,
   };
 }
+
+/**
+ * Detects Android devices even when Chrome's "Desktop site" toggle is enabled
+ * (which strips "Android" from navigator.userAgent and reports Linux x86_64).
+ */
+export function isAndroidDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const uaDataPlatform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform;
+  return (
+    /Android/i.test(ua) ||
+    uaDataPlatform === 'Android' ||
+    (navigator.maxTouchPoints > 0 && /Linux/i.test(ua) && !/CrOS/i.test(ua))
+  );
+}

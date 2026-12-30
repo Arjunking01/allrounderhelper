@@ -4,6 +4,7 @@ import {
   LATEST_ANDROID_VERSION_CODE,
   LOCAL_FALLBACK_APK_PATH,
   detectAndroidNativeApp,
+  isAndroidDevice,
 } from '@/config/appRelease';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -118,7 +119,7 @@ export function useInstallPrompt() {
     link.remove();
   }, [resolvedApkUrl]);
 
-  const isAndroidBrowser = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) && !androidApp.isNativeApp && !installed;
+  const isAndroidBrowser = isAndroidDevice() && !androidApp.isNativeApp && !installed;
   const useAndroidApkInstall = Boolean(isAndroidBrowser && resolvedApkUrl);
 
   const promptInstall = useCallback(async () => {

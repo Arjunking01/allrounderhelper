@@ -1,3 +1,4 @@
+import { copyToClipboard } from '@/lib/clipboard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Settings as SettingsIcon, Sun, Moon, Monitor, Download, Share2, Upload, Trash2, Database, Globe, Volume2, HelpCircle, Compass, Bell } from 'lucide-react';
 import { Seo } from '@/components/Seo';
@@ -428,7 +429,7 @@ export default function SettingsPage() {
                   }
                 }
                 try {
-                  await navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
+                  await copyToClipboard(`${shareData.text} ${shareData.url}`);
                   showToast('Share link copied — paste it in WhatsApp!');
                 } catch {
                   showToast('Copy https://allrounderhelper.vercel.app to share');
