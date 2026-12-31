@@ -34,7 +34,7 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "${{ runner.temp }}/release.jks"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "${{ runner.temp }}/release.jks"
             echo "ANDROID_KEYSTORE_PATH=${{ runner.temp }}/release.jks" >> "$GITHUB_ENV"
             echo "Persistent release keystore enabled — APKs will update in-place without uninstalling."
           else
@@ -69,5 +69,6 @@ jobs:
             Live-updating Android app for **ALLROUNDER HELPER** (`https://allrounderhelper.vercel.app`).
             - Opens WhatsApp & Files PDFs directly in zero-chrome fullscreen reading mode.
             - Web updates stream automatically from Vercel — no reinstall needed for routine app updates.
+            <!-- AR_VERSION_CODE:${{ github.run_number }} -->
           files: ALLROUNDER-HELPER.apk
           make_latest: true

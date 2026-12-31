@@ -1,3 +1,4 @@
+import { copyToClipboard } from '@/lib/clipboard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bot, Check, Copy, Sparkles, Square, X } from 'lucide-react';
@@ -236,7 +237,7 @@ export function PdfSummaryDrawer({
   async function handleCopy() {
     if (!streamedText) return;
     try {
-      await navigator.clipboard.writeText(streamedText);
+      const ok = await copyToClipboard(streamedText); if (!ok) throw new Error('copy-failed');
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {

@@ -31,6 +31,17 @@ export class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     // eslint-disable-next-line no-console
     console.error('ALLROUNDER HELPER caught an error:', error, info);
+    if (looksLikeChunkLoadError(error) && typeof window !== 'undefined') {
+      try {
+        const last = Number(sessionStorage.getItem('ar-chunk-reload-ts') || '0');
+        if (!Number.isFinite(last) || Date.now() - last > 30_000) {
+          sessionStorage.setItem('ar-chunk-reload-ts', String(Date.now()));
+          window.location.reload();
+        }
+      } catch {
+        // Fall through to the Flame recovery screen.
+      }
+    }
   }
 
   render() {

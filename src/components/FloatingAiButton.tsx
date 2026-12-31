@@ -91,7 +91,7 @@ export function FloatingAiButton() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.97 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
-            className="fixed right-4 z-40 w-[268px] rounded-2xl glass-panel border border-orange-400/25 p-3.5 shadow-xl"
+            className="fixed right-3 sm:right-4 z-40 w-[min(268px,calc(100vw-1.5rem))] rounded-2xl glass-panel border border-orange-400/25 p-3.5 shadow-xl"
             style={{ bottom: 'calc(8.75rem + env(safe-area-inset-bottom, 0px))' }}
           >
             <div className="flex items-start gap-2.5">
@@ -136,7 +136,7 @@ export function FloatingAiButton() {
         type="button"
         data-floating-ui
         onClick={open}
-        className="fixed right-4 z-40 flex items-center gap-2 rounded-full gradient-brand text-white pl-2 pr-2 min-[360px]:pr-4 py-2 text-sm font-semibold shadow-xl shadow-electric-500/25 hover:brightness-110 active:brightness-95 transition-all"
+        className="fixed right-3 sm:right-4 z-40 flex items-center gap-2 rounded-full gradient-brand text-white pl-2 pr-2 min-[360px]:pr-3.5 py-2 text-xs sm:text-sm font-semibold shadow-xl shadow-electric-500/25 hover:brightness-110 active:scale-95 transition-all"
         style={{ bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))' }}
         aria-label="Ask ALLROUNDER HELPER AI"
       >

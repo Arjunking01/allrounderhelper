@@ -113,7 +113,7 @@ export function RootLayout() {
   }, [navigate]);
 
   return (
-    <div className="flex min-h-[100dvh] flex-col">
+    <div className="flex min-h-[100dvh] w-full max-w-full flex-col overflow-x-clip">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[300] focus:rounded-xl focus:bg-electric-500 focus:text-white focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:shadow-lg"
@@ -126,7 +126,7 @@ export function RootLayout() {
           You’re offline — local tools, Attendance Tracker & cached PDFs still work.
         </div>
       )}
-      <div id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
+      <div id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 min-w-0 w-full outline-none">
         <HubSwitcher />
         <Outlet />
       </div>

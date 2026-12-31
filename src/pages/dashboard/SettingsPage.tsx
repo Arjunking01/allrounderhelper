@@ -1,3 +1,5 @@
+import { detectAndroidNativeApp } from '@/config/appRelease';
+import { copyToClipboard } from '@/lib/clipboard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Settings as SettingsIcon, Sun, Moon, Monitor, Download, Share2, Upload, Trash2, Database, Globe, Volume2, HelpCircle, Compass, Bell } from 'lucide-react';
 import { Seo } from '@/components/Seo';
@@ -93,7 +95,9 @@ export default function SettingsPage() {
 
   function exportData() {
     const data = collectAllData();
-    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `allrounder-helper-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    const now = new Date();
+    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `allrounder-helper-backup-${localDate}.json`);
     showToast('Data exported');
   }
 
@@ -125,12 +129,17 @@ export default function SettingsPage() {
           const raw = key === 'ar-theme' && typeof value === 'string' ? value : JSON.stringify(value);
           localStorage.setItem(key, raw);
         }
+        window.dispatchEvent(new Event('ar-attendance-tracker-updated'));
         showToast('Data imported — reload to see changes');
       } catch {
         // Roll back any keys already written in this import to avoid a half-applied backup.
         for (const [key, prev] of previousValues) {
-          if (prev === null) localStorage.removeItem(key);
-          else localStorage.setItem(key, prev);
+          try {
+            if (prev === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, prev);
+          } catch {
+            // Best-effort rollback.
+          }
         }
         showToast('Could not import this backup — your data was not changed', 'error');
       }
@@ -235,7 +244,7 @@ export default function SettingsPage() {
           </div>
           <div className="space-y-4">
             <p className="text-xs text-navy-500 dark:text-ink-400">
-              Native system-tray alerts delivered via the PWA Service Worker for exam countdowns, calendar events, and focus sessions.
+              {detectAndroidNativeApp().isNativeApp ? 'Native Android alerts delivered directly to your notification tray for exam countdowns, class attendance, calendar events, and focus sessions.' : 'System-tray alerts for exam countdowns, class attendance, calendar events, and focus sessions.'}
             </p>
             {notifPermission === 'unsupported' && (
               <p className="rounded-xl bg-electric-500/10 px-3 py-2 text-xs text-navy-600 dark:text-ink-300">
@@ -425,7 +434,7 @@ export default function SettingsPage() {
                   }
                 }
                 try {
-                  await navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
+                  await copyToClipboard(`${shareData.text} ${shareData.url}`);
                   showToast('Share link copied — paste it in WhatsApp!');
                 } catch {
                   showToast('Copy https://allrounderhelper.vercel.app to share');

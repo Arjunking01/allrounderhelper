@@ -153,14 +153,14 @@ export default function DashboardPage() {
             aria-label="Tap Flame for a study boost"
             className="shrink-0 focus:outline-none"
           >
-            <FlameCharacter mood={flameMood} interactive className="h-28 w-28 sm:h-32 sm:w-32" />
+            <FlameCharacter mood={flameMood} interactive className="h-20 w-20 sm:h-28 sm:w-28" />
           </button>
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-3xl font-semibold leading-tight">{dashboardGreeting}</h1>
+            <h1 className="text-lg sm:text-3xl font-semibold leading-tight break-words">{dashboardGreeting}</h1>
             <p className="text-navy-500 dark:text-ink-400 text-xs sm:text-sm">
               {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
             </p>
-            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 border border-orange-400/20 px-2.5 py-0.5 text-[11px] font-medium text-orange-600 dark:text-orange-300">
+            <p className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-orange-500/10 border border-orange-400/20 px-2.5 py-0.5 text-[11px] font-medium text-orange-600 dark:text-orange-300">
               <Flame size={11} className="shrink-0" />
               <span className="truncate">{FLAME_REACTIONS[flameReactionIdx]}</span>
             </p>
@@ -287,7 +287,7 @@ export default function DashboardPage() {
             {/* Study insights: cross-tool streak, score, and 35-day heatmap */}
             <Reveal><Card>
               <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-                <div className="flex gap-8 shrink-0">
+                <div className="flex flex-wrap gap-5 sm:gap-8 shrink-0">
                   <div>
                     <p className="text-xs text-navy-500 dark:text-ink-500 mb-1">Study streak</p>
                     <p className="text-2xl font-display font-semibold text-gradient-brand"><AnimatedNumber value={insights.streak} suffix="d" /></p>
@@ -417,7 +417,7 @@ export default function DashboardPage() {
                 ) : (
                   <div className="space-y-2">
                     {deadlineItems.map((d) => (
-                      <div key={d.id} className="flex items-center justify-between rounded-xl border border-navy-100 dark:border-white/10 px-3 py-2 text-sm">
+                      <div key={d.id} className="flex items-center justify-between gap-2 rounded-xl border border-navy-100 dark:border-white/10 px-3 py-2 text-sm">
                         <div className="min-w-0">
                           <p className="truncate">{d.label}</p>
                           <p className="text-[10px] text-navy-400 dark:text-ink-500">{d.kind}</p>
@@ -454,7 +454,7 @@ export default function DashboardPage() {
                 ) : (
                   <div className="space-y-2">
                     {docHistory.slice(0, 5).map((h) => (
-                      <div key={h.id} className="flex items-center justify-between rounded-xl border border-navy-100 dark:border-white/10 px-3 py-2 text-sm">
+                      <div key={h.id} className="flex items-center justify-between gap-2 rounded-xl border border-navy-100 dark:border-white/10 px-3 py-2 text-sm">
                         <span className="truncate min-w-0">{h.fileName}</span>
                         <span className="text-xs text-navy-400 shrink-0">{h.sizeLabel}</span>
                       </div>

@@ -46,7 +46,7 @@ export function HubSwitcher() {
       <div
         role="tablist"
         aria-label="Workspace sections"
-        className="glass-card-premium inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1"
+        className="glass-card-premium inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {activeGroup.tabs.map((tab) => (
           <NavLink

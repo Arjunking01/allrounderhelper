@@ -356,7 +356,7 @@ export default function HomePage() {
             {nextExam && (
               <Link
                 to="/productivity/exam-countdown"
-                className="glass-card-premium inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-navy-700 hover:border-[#168cff]/50 dark:text-ink-200"
+                className="glass-card-premium inline-flex max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-navy-700 hover:border-[#168cff]/50 dark:text-ink-200"
               >
                 <CalendarClock size={13} className="text-[#168cff]" />
                 <span>
@@ -367,7 +367,7 @@ export default function HomePage() {
             {activeGoal && (
               <Link
                 to="/productivity/goal-tracker"
-                className="glass-card-premium inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-navy-700 hover:border-[#168cff]/50 dark:text-ink-200"
+                className="glass-card-premium inline-flex max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-navy-700 hover:border-[#168cff]/50 dark:text-ink-200"
               >
                 <Target size={13} className="text-emerald-400" />
                 <span className="max-w-[180px] truncate">
@@ -378,7 +378,7 @@ export default function HomePage() {
             {pendingAssignments > 0 && (
               <Link
                 to="/productivity/assignment-tracker"
-                className="glass-card-premium inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-navy-700 hover:border-[#168cff]/50 dark:text-ink-200"
+                className="glass-card-premium inline-flex max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-navy-700 hover:border-[#168cff]/50 dark:text-ink-200"
               >
                 <ClipboardList size={13} className="text-amber-400" />
                 <span>{pendingAssignments} open assignment{pendingAssignments === 1 ? '' : 's'}</span>
@@ -397,56 +397,58 @@ export default function HomePage() {
         )}
 
         {/* Flame's Daily Study Coach + Quote Card (muted by default, 1-tap unmute) */}
-        <section className="mt-4 glass-card-premium rounded-[18px] border border-orange-400/20 px-4 py-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <FlameCharacter
-              mood={insights.streak >= 3 ? 'celebrate' : 'study'}
-              alt=""
-              interactive
-              className="h-16 w-16 sm:h-20 sm:w-20 shrink-0"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-orange-500 dark:text-orange-400">
-                  <Flame size={11} />
-                  Flame Daily Coach
-                </span>
-                {voiceSupported && (
-                  <button
-                    type="button"
-                    onClick={toggleReadDailyTip}
-                    aria-label={voiceStatus === 'speaking' ? 'Mute Flame voice' : 'Unmute and listen to Flame'}
-                    className="inline-flex items-center gap-1 rounded-full border border-navy-200/80 px-2 py-0.5 text-[10px] font-medium text-navy-500 transition-colors hover:border-[#168cff] hover:text-[#168cff] dark:border-white/12 dark:text-[#b7bfd3]"
-                  >
-                    {voiceStatus === 'speaking' ? <Volume2 size={11} className="text-[#168cff]" /> : <VolumeX size={11} />}
-                    {voiceStatus === 'speaking' ? 'Mute' : 'Listen'}
-                  </button>
-                )}
-              </div>
-              <p className="mt-1.5 text-[13px] font-medium text-navy-800 dark:text-[#f5f6fa] leading-snug">
-                {smartTip.tip}
-              </p>
-              <p className="mt-1 text-[11px] italic text-navy-500 dark:text-[#9298a8]">
-                “{dailyQuote}”
-              </p>
-              <div className="mt-2.5 flex items-center gap-2">
-                <div className="h-1.5 flex-1 max-w-[180px] overflow-hidden rounded-full bg-navy-200/70 dark:bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-[#168cff] transition-all duration-500"
-                    style={{ width: `${Math.max(8, dailyXp)}%` }}
-                  />
+        <section className="mt-4 glass-card-premium rounded-[18px] border border-orange-400/20 px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+              <FlameCharacter
+                mood={insights.streak >= 3 ? 'celebrate' : 'study'}
+                alt=""
+                interactive
+                className="h-16 w-16 sm:h-20 sm:w-20 shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-orange-500/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-orange-500 dark:text-orange-400">
+                    <Flame size={11} className="shrink-0" />
+                    Flame Daily Coach
+                  </span>
+                  {voiceSupported && (
+                    <button
+                      type="button"
+                      onClick={toggleReadDailyTip}
+                      aria-label={voiceStatus === 'speaking' ? 'Mute Flame voice' : 'Unmute and listen to Flame'}
+                      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-navy-200/80 px-2 py-0.5 text-[10px] font-medium text-navy-500 transition-colors hover:border-[#168cff] hover:text-[#168cff] dark:border-white/12 dark:text-[#b7bfd3]"
+                    >
+                      {voiceStatus === 'speaking' ? <Volume2 size={11} className="text-[#168cff]" /> : <VolumeX size={11} />}
+                      {voiceStatus === 'speaking' ? 'Mute' : 'Listen'}
+                    </button>
+                  )}
                 </div>
-                <span className="text-[10px] font-semibold text-orange-500 dark:text-orange-400">
-                  {dailyXp}/100 Study XP
-                </span>
+                <p className="mt-1.5 text-[13.5px] sm:text-sm font-medium text-navy-800 dark:text-[#f5f6fa] leading-snug">
+                  {smartTip.tip}
+                </p>
+                <p className="mt-1 text-[11.5px] italic text-navy-500 dark:text-[#9298a8] leading-relaxed">
+                  “{dailyQuote}”
+                </p>
+                <div className="mt-2.5 flex items-center gap-2">
+                  <div className="h-1.5 flex-1 max-w-[160px] overflow-hidden rounded-full bg-navy-200/70 dark:bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-[#168cff] transition-all duration-500"
+                      style={{ width: `${Math.max(8, dailyXp)}%` }}
+                    />
+                  </div>
+                  <span className="whitespace-nowrap text-[10.5px] font-semibold text-orange-500 dark:text-orange-400">
+                    {dailyXp}/100 Study XP
+                  </span>
+                </div>
               </div>
             </div>
             <Link
               to={smartTip.ctaHref}
-              className="shrink-0 inline-flex items-center gap-1 self-center rounded-xl bg-[#168cff]/12 px-3 py-2 text-[11px] font-semibold text-[#0878ed] transition-colors hover:bg-[#168cff]/20 dark:text-[#3ba0ff]"
+              className="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[#168cff]/14 px-3.5 py-2.5 sm:py-2 text-xs font-semibold text-[#0878ed] transition-all hover:bg-[#168cff]/22 active:scale-[0.98] dark:text-[#3ba0ff]"
             >
               {smartTip.ctaLabel}
-              <ArrowRight size={12} />
+              <ArrowRight size={13} />
             </Link>
           </div>
         </section>

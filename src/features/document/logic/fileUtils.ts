@@ -1,4 +1,23 @@
+interface NativeAndroidDownloadBridge {
+  saveDataUrl?: (dataUrl: string, fileName: string, mimeType: string) => void;
+}
+
 export function downloadBlob(blob: Blob, fileName: string) {
+  const bridge =
+    typeof window !== 'undefined'
+      ? (window as unknown as { AndroidDownloadBridge?: NativeAndroidDownloadBridge }).AndroidDownloadBridge
+      : undefined;
+  if (bridge && typeof bridge.saveDataUrl === 'function') {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        bridge.saveDataUrl?.(reader.result, fileName, blob.type || 'application/octet-stream');
+      }
+    };
+    reader.readAsDataURL(blob);
+    return;
+  }
+
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

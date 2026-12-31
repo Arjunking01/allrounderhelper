@@ -153,7 +153,7 @@ export function HomeAttendanceCard() {
                       type="button"
                       onClick={() => handleQuickMark(s, 'present')}
                       aria-label={`Mark ${s.name} present`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 active:scale-95 dark:text-emerald-300"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 active:scale-95 dark:text-emerald-300"
                     >
                       <Check size={15} />
                     </button>
@@ -161,7 +161,7 @@ export function HomeAttendanceCard() {
                       type="button"
                       onClick={() => handleQuickMark(s, 'absent')}
                       aria-label={`Mark ${s.name} absent`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/15 text-rose-700 hover:bg-rose-500/25 active:scale-95 dark:text-rose-300"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-700 hover:bg-rose-500/25 active:scale-95 dark:text-rose-300"
                     >
                       <X size={15} />
                     </button>

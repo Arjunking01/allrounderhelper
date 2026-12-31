@@ -9,8 +9,12 @@ function systemPrefersDark(): boolean {
 
 function getInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'system';
-  const stored = localStorage.getItem('ar-theme') as Theme | null;
-  if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
+  try {
+    const stored = localStorage.getItem('ar-theme') as Theme | null;
+    if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
+  } catch {
+    // Private browsing or blocked storage — fall back to system.
+  }
   return 'system';
 }
 
@@ -23,6 +27,10 @@ function applyResolved(resolved: ResolvedTheme) {
   if (!root) return;
   if (resolved === 'dark') root.classList.add('dark');
   else root.classList.remove('dark');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', resolved === 'dark' ? '#0a0e1a' : '#f8fafc');
+  }
 }
 
 interface ThemeState {
@@ -44,7 +52,13 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   setTheme: (t) => {
     const resolved = resolve(t);
     applyResolved(resolved);
-    if (typeof window !== 'undefined') localStorage.setItem('ar-theme', t);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('ar-theme', t);
+      } catch {
+        // Non-fatal in private browsing / full storage.
+      }
+    }
     set({ theme: t, resolvedTheme: resolved });
   },
 }));

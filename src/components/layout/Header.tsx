@@ -29,10 +29,10 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-navy-200/60 bg-white/70 backdrop-blur-xl dark:border-white/8 dark:bg-[#050608]/75">
-      <div className="mx-auto flex h-14 max-w-[1120px] items-center justify-between gap-3 px-4 sm:px-6">
-        <Link to="/" className="flex shrink-0 items-center gap-2 font-sans text-[15px] font-semibold tracking-tight">
+      <div className="mx-auto flex h-14 max-w-[1120px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
+        <Link to="/" className="flex min-w-0 shrink items-center gap-2 font-sans text-[14px] sm:text-[15px] font-semibold tracking-tight">
           <Logo size={34} className="shrink-0" />
-          <span className="text-navy-900 dark:text-[#f5f6fa]">
+          <span className="truncate text-navy-900 dark:text-[#f5f6fa]">
             ALLROUNDER<span className="text-[#168cff]"> HELPER</span>
           </span>
         </Link>
@@ -68,7 +68,7 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <ActiveFocusPill />
           <OfflineIndicator />
           {canInstall && (

@@ -16,9 +16,11 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.util.Base64
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -28,11 +30,13 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -44,6 +48,8 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.net.URLEncoder
 
 /**
@@ -68,6 +74,11 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val HOST = "allrounderhelper.vercel.app"
+        private val ALLOWED_HOSTS = setOf(
+            "allrounderhelper.vercel.app",
+            "allrounderhelper.com",
+            "www.allrounderhelper.com"
+        )
         private const val BASE_URL = "https://$HOST"
         private const val NATIVE_PDF_PATH = "/__native_pdf__"
         private const val CACHE_PDF_FILENAME = "incoming.pdf"
@@ -100,6 +111,11 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingPermissionRequest: PermissionRequest? = null
+    @Volatile
+    private var pendingUpdateApkFile: File? = null
+    @Volatile
+    private var updateInFlight: Boolean = false
 
     @Volatile
     private var pendingPdfFile: File? = null
@@ -113,8 +129,166 @@ class MainActivity : AppCompatActivity() {
         val callback = filePathCallback
         filePathCallback = null
         if (callback == null) return@registerForActivityResult
-        val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+        if (result.resultCode != RESULT_OK) {
+            callback.onReceiveValue(null)
+            return@registerForActivityResult
+        }
+        val data = result.data
+        val clip = data?.clipData
+        val uris: Array<Uri>? = when {
+            clip != null && clip.itemCount > 0 -> Array(clip.itemCount) { idx -> clip.getItemAt(idx).uri }
+            data?.data != null -> arrayOf(data.data!!)
+            else -> WebChromeClient.FileChooserParams.parseResult(result.resultCode, data)
+        }
         callback.onReceiveValue(uris)
+    }
+
+    private val cameraPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val req = pendingPermissionRequest
+        pendingPermissionRequest = null
+        if (req == null) return@registerForActivityResult
+        if (granted) {
+            req.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+        } else {
+            req.deny()
+        }
+    }
+
+    private val unknownSourcesLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val apkFile = pendingUpdateApkFile
+        if (apkFile != null && apkFile.exists()) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
+                pendingUpdateApkFile = null
+                launchApkInstaller(apkFile)
+            } else {
+                notifyUpdateStatus("error", 0)
+            }
+        }
+    }
+
+    private fun notifyUpdateStatus(status: String, progress: Int) {
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "window.__arOnApkUpdateStatus && window.__arOnApkUpdateStatus('$status', $progress);",
+                    null
+                )
+            }
+        }
+    }
+
+    private fun launchApkInstaller(apkFile: File) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                pendingUpdateApkFile = apkFile
+                notifyUpdateStatus("permission", 100)
+                val settingsIntent = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName")
+                )
+                runOnUiThread {
+                    Toast.makeText(
+                        this,
+                        "Allow ALLROUNDER HELPER once to install in-app updates",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    unknownSourcesLauncher.launch(settingsIntent)
+                }
+                return
+            }
+
+            val contentUri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                apkFile
+            )
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(contentUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            notifyUpdateStatus("installing", 100)
+            runOnUiThread {
+                startActivity(installIntent)
+            }
+        } catch (_: Exception) {
+            notifyUpdateStatus("error", 0)
+            runOnUiThread {
+                Toast.makeText(this, "Could not launch update installer", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private inner class AndroidUpdateBridge {
+        @JavascriptInterface
+        fun downloadAndInstallUpdate(rawUrl: String) {
+            if (updateInFlight) return
+            val fullUrl = when {
+                rawUrl.startsWith("/") -> "$BASE_URL$rawUrl"
+                rawUrl.startsWith("https://") -> {
+                    val host = Uri.parse(rawUrl).host
+                    if (host in ALLOWED_HOSTS) rawUrl else return
+                }
+                else -> return
+            }
+            updateInFlight = true
+            notifyUpdateStatus("downloading", 2)
+
+            Thread {
+                try {
+                    val updatesDir = File(cacheDir, "updates").apply { if (!exists()) mkdirs() }
+                    val targetFile = File(updatesDir, "ALLROUNDER-HELPER-update.apk")
+                    val conn = (URL(fullUrl).openConnection() as HttpURLConnection).apply {
+                        instanceFollowRedirects = true
+                        connectTimeout = 20_000
+                        readTimeout = 30_000
+                        setRequestProperty("Cache-Control", "no-cache")
+                    }
+                    val code = conn.responseCode
+                    if (code !in 200..299) {
+                        conn.disconnect()
+                        updateInFlight = false
+                        notifyUpdateStatus("error", 0)
+                        return@Thread
+                    }
+                    val total = conn.contentLengthLong
+                    var downloaded = 0L
+                    var lastPct = 2
+                    conn.inputStream.use { input ->
+                        FileOutputStream(targetFile).use { output ->
+                            val buf = ByteArray(16 * 1024)
+                            while (true) {
+                                val read = input.read(buf)
+                                if (read <= 0) break
+                                output.write(buf, 0, read)
+                                downloaded += read
+                                if (total > 0) {
+                                    val pct = ((downloaded * 100L) / total).toInt().coerceIn(2, 99)
+                                    if (pct >= lastPct + 3 || pct == 99) {
+                                        lastPct = pct
+                                        notifyUpdateStatus("downloading", pct)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    conn.disconnect()
+                    updateInFlight = false
+                    if (targetFile.exists() && targetFile.length() > 100_000) {
+                        launchApkInstaller(targetFile)
+                    } else {
+                        notifyUpdateStatus("error", 0)
+                    }
+                } catch (_: Exception) {
+                    updateInFlight = false
+                    notifyUpdateStatus("error", 0)
+                }
+            }.start()
+        }
     }
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -293,7 +467,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun interceptNativePdf(request: WebResourceRequest?): WebResourceResponse? {
         val uri = request?.url ?: return null
-        if (uri.host != HOST || uri.path != NATIVE_PDF_PATH) return null
+        if (uri.host !in ALLOWED_HOSTS || uri.path != NATIVE_PDF_PATH) return null
 
         val file = pendingPdfFile
         if (file == null || !file.exists()) {
@@ -377,16 +551,27 @@ class MainActivity : AppCompatActivity() {
 
         CookieManager.getInstance().setAcceptCookie(true)
 
-        webView = WebView(this)
-        webView.setBackgroundColor(Color.parseColor("#0a0e1a"))
-        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+        val rootContainer = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor("#0a0e1a"))
+        }
+        webView = WebView(this).apply {
+            setBackgroundColor(Color.parseColor("#0a0e1a"))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        rootContainer.addView(webView)
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, insets ->
             val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
             )
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
-        setContentView(webView)
+        setContentView(rootContainer)
 
         val settings = webView.settings
         settings.javaScriptEnabled = true
@@ -397,12 +582,19 @@ class MainActivity : AppCompatActivity() {
         settings.allowContentAccess = true
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         settings.mediaPlaybackRequiresUserGesture = false
+        settings.useWideViewPort = true
+        settings.loadWithOverviewMode = true
+        settings.setSupportZoom(false)
+        settings.builtInZoomControls = false
+        settings.displayZoomControls = false
+        settings.textZoom = 100
         settings.userAgentString =
             "${settings.userAgentString} AllrounderHelperAndroid/${BuildConfig.VERSION_NAME} (vc:${BuildConfig.VERSION_CODE})"
 
         NotificationAlarmReceiver.ensureChannel(this)
         webView.addJavascriptInterface(AndroidDownloadBridge(), "AndroidDownloadBridge")
         webView.addJavascriptInterface(AndroidNotificationBridge(), "AndroidNotificationBridge")
+        webView.addJavascriptInterface(AndroidUpdateBridge(), "AndroidUpdateBridge")
 
         webView.setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
             if (url.startsWith("http://") || url.startsWith("https://")) {
@@ -449,7 +641,7 @@ class MainActivity : AppCompatActivity() {
             ): Boolean {
                 val uri = request?.url ?: return false
                 val scheme = uri.scheme?.lowercase() ?: return false
-                if ((scheme == "http" || scheme == "https") && uri.host == HOST) {
+                if ((scheme == "http" || scheme == "https") && uri.host in ALLOWED_HOSTS) {
                     return false
                 }
                 return try {
@@ -469,7 +661,8 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                if (url != null && url.startsWith(BASE_URL)) {
+                val parsedHost = url?.let { Uri.parse(it).host }
+                if (parsedHost in ALLOWED_HOSTS) {
                     view?.evaluateJavascript(BLOB_DOWNLOAD_HOOK_JS, null)
                     flushPendingNativeAttendanceMarks()
                 }
@@ -497,11 +690,41 @@ class MainActivity : AppCompatActivity() {
                 this@MainActivity.filePathCallback = filePathCallback
                 return try {
                     val intent = fileChooserParams?.createIntent() ?: return false
+                    if (fileChooserParams.mode == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    }
                     fileChooserLauncher.launch(intent)
                     true
                 } catch (_: Exception) {
                     this@MainActivity.filePathCallback = null
                     false
+                }
+            }
+
+            override fun onPermissionRequest(request: PermissionRequest?) {
+                if (request == null) return
+                val host = request.origin?.host
+                if (host !in ALLOWED_HOSTS) {
+                    request.deny()
+                    return
+                }
+                val wantsCamera = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                if (!wantsCamera) {
+                    request.deny()
+                    return
+                }
+                runOnUiThread {
+                    val granted = ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.CAMERA
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (granted) {
+                        request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+                    } else {
+                        pendingPermissionRequest?.deny()
+                        pendingPermissionRequest = request
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
                 }
             }
         }
@@ -543,6 +766,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        pendingPermissionRequest?.deny()
+        pendingPermissionRequest = null
         try {
             File(cacheDir, CACHE_PDF_FILENAME).delete()
         } catch (_: Exception) {

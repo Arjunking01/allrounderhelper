@@ -107,7 +107,7 @@ export function CommandPalette() {
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[200] flex items-start justify-center pt-[12vh] px-4" role="dialog" aria-modal="true" aria-label="Command palette">
+        <div className="fixed inset-0 z-[200] flex items-start justify-center pt-4 sm:pt-[12vh] px-3 sm:px-4" role="dialog" aria-modal="true" aria-label="Command palette">
           <motion.div
             className="fixed inset-0 bg-navy-950/50 backdrop-blur-sm"
             onClick={close}
@@ -118,7 +118,7 @@ export function CommandPalette() {
           />
           <motion.div
             ref={panelRef}
-            className="relative w-full max-w-xl glass-panel overflow-hidden"
+            className="relative w-full max-w-xl max-h-[calc(100dvh-2rem)] flex flex-col glass-panel overflow-hidden"
             initial={{ opacity: 0, y: -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}

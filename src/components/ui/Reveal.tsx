@@ -1,3 +1,4 @@
+import { clsx } from '@/lib/utils/clsx';
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 
@@ -25,7 +26,7 @@ export function Reveal({ children, index = 0, className, y = 12 }: RevealProps) 
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}
       transition={{ duration: 0.3, delay }}
-      className={className}
+      className={clsx('min-w-0', className)}
     >
       {children}
     </motion.div>

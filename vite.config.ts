@@ -13,7 +13,7 @@ export default defineConfig({
       includeAssets: ['icons/favicon-32.png', 'icons/favicon-16.png', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'ALLROUNDER HELPER',
-        short_name: 'AR Helper',
+        short_name: 'ALLROUNDER',
         description: 'ALLROUNDER HELPER — free academic calculators, productivity tools, AI study assistant, and document utilities built for students.',
         theme_color: '#0a0e1a',
         background_color: '#0a0e1a',

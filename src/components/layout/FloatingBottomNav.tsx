@@ -67,7 +67,7 @@ export function FloatingBottomNav() {
   return (
     <div
       data-floating-ui
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex justify-center px-3"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex justify-center px-2 sm:px-3"
       style={{
         paddingBottom: 'max(10px, env(safe-area-inset-bottom, 0px))',
         transform: 'translate3d(0, 0, 0)',
@@ -79,7 +79,7 @@ export function FloatingBottomNav() {
     >
       <nav
         aria-label="Primary dock navigation"
-        className="glass-dock pointer-events-auto grid w-full max-w-[540px] grid-cols-5 items-center gap-1 rounded-full px-2.5 py-1.5"
+        className="glass-dock pointer-events-auto grid w-full max-w-[540px] grid-cols-5 items-center gap-0.5 sm:gap-1 rounded-full px-1.5 sm:px-2.5 py-1.5"
       >
         {DOCK_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -105,14 +105,14 @@ export function FloatingBottomNav() {
                 />
               )}
               <Icon
-                size={21}
+                size={19}
                 strokeWidth={active ? 2.25 : 1.85}
                 className={clsx(
                   'relative z-10 transition-transform duration-200 group-active:scale-90',
                   active && 'drop-shadow-[0_2px_8px_rgba(22,140,255,0.45)]'
                 )}
               />
-              <span className="relative z-10 truncate leading-tight tracking-tight">{item.label}</span>
+              <span className="relative z-10 max-w-full truncate px-0.5 leading-tight tracking-tight">{item.label}</span>
             </NavLink>
           );
         })}

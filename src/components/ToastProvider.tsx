@@ -48,7 +48,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed left-4 z-[100] flex flex-col gap-2 pointer-events-none" style={{ bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))' }} role="region" aria-live="polite" aria-label="Notifications">
+      <div className="fixed top-16 inset-x-3 sm:inset-x-auto sm:top-auto sm:left-4 sm:bottom-[5.25rem] z-[100] flex flex-col items-center sm:items-start gap-2 pointer-events-none" role="region" aria-live="polite" aria-label="Notifications">
         <AnimatePresence>
           {toasts.map((toast) => {
             const Icon = ICONS[toast.type];
