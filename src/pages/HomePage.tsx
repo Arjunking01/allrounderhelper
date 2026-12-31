@@ -339,6 +339,43 @@ export default function HomePage() {
           </div>
         </motion.section>
 
+        {/* Pain-First 3-Second Hook Strip (College + Inter/Entrance Exam instant wins) */}
+        <section aria-label="Quick problem solvers" className="mt-3.5">
+          <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-navy-500 dark:text-[#98a6c8]">
+            Solve a headache in 10s — zero login
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <Link
+              to="/academic-tools/attendance-calculator"
+              className="glass-card-premium min-w-0 rounded-2xl p-3 transition-all hover:border-emerald-500/50 active:scale-[0.98]"
+            >
+              <p className="text-xs font-semibold text-navy-900 dark:text-white truncate">75% Attendance Safe?</p>
+              <p className="mt-0.5 text-[11px] text-navy-500 dark:text-[#98a6c8] truncate">Exact bunk &amp; recovery math</p>
+            </Link>
+            <Link
+              to="/document-tools/pdf-reader"
+              className="glass-card-premium min-w-0 rounded-2xl p-3 transition-all hover:border-[#168cff]/50 active:scale-[0.98]"
+            >
+              <p className="text-xs font-semibold text-navy-900 dark:text-white truncate">Ad-Free Exam PDFs</p>
+              <p className="mt-0.5 text-[11px] text-navy-500 dark:text-[#98a6c8] truncate">Zero popups · Night mode</p>
+            </Link>
+            <Link
+              to="/document-tools/passport-photo-maker"
+              className="glass-card-premium min-w-0 rounded-2xl p-3 transition-all hover:border-orange-500/50 active:scale-[0.98]"
+            >
+              <p className="text-xs font-semibold text-navy-900 dark:text-white truncate">Exam Photo (50 KB)</p>
+              <p className="mt-0.5 text-[11px] text-navy-500 dark:text-[#98a6c8] truncate">35×45mm JEE/NEET/College</p>
+            </Link>
+            <Link
+              to="/academic-tools/marks-required-calculator"
+              className="glass-card-premium min-w-0 rounded-2xl p-3 transition-all hover:border-violet-500/50 active:scale-[0.98]"
+            >
+              <p className="text-xs font-semibold text-navy-900 dark:text-white truncate">Marks Needed in Finals</p>
+              <p className="mt-0.5 text-[11px] text-navy-500 dark:text-[#98a6c8] truncate">Hit target CGPA or %</p>
+            </Link>
+          </div>
+        </section>
+
         {/* Live Study Pulse pills */}
         {hasLivePulse && (
           <div className="mt-3.5 flex flex-wrap gap-2">

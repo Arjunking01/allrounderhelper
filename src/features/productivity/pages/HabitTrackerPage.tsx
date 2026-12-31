@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Flame, Plus, Trash2 } from 'lucide-react';
 import { ProductivityToolLayout } from '@/components/ProductivityToolLayout';
 import { FlameCharacter, type FlameMood } from '@/components/FlameCharacter';
+import { ViralShareButton } from '@/components/ViralShareButton';
 import { FlameStreakCelebration, type StreakCelebrationData } from '@/components/FlameStreakCelebration';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -193,6 +194,16 @@ export default function HabitTrackerPage() {
               {habits.length > 0 ? `${doneTodayCount}/${habits.length} done today` : 'Daily Flame Streak Coach'}
             </p>
             <p className="text-xs text-navy-600 dark:text-[#b7bfd3] leading-snug">{habitCoachLine}</p>
+            {doneTodayCount > 0 && (
+              <div className="mt-2">
+                <ViralShareButton
+                  title="My Study Streak — ALLROUNDER HELPER"
+                  label="Share Streak"
+                  url="https://allrounderhelper.vercel.app/productivity/habit-tracker"
+                  text={`Locked in my study streak 🔥 ${doneTodayCount}/${habits.length} daily study habits done today on ALLROUNDER HELPER (100% free & ad-free):`}
+                />
+              </div>
+            )}
           </div>
         </div>
         <div className="flex gap-2 mb-6">

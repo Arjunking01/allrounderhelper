@@ -1,3 +1,4 @@
+import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { SoftCard } from '@/components/ui/Card';
 
@@ -37,6 +38,11 @@ export function faqJsonLd(faqs: FaqItem[]) {
 export function ToolArticle({ content, toolName }: { content: ToolArticleContent; toolName: string }) {
   return (
     <article className="mx-auto max-w-3xl space-y-7 py-7 sm:py-9">
+      {content.faqs.length > 0 && (
+        <Helmet>
+          <script type="application/ld+json">{JSON.stringify(faqJsonLd(content.faqs))}</script>
+        </Helmet>
+      )}
       <section className="space-y-3">
         <h2 className="text-lg sm:text-xl font-semibold">About the {toolName}</h2>
         <p className="text-navy-600 dark:text-ink-300 leading-relaxed">{content.intro}</p>

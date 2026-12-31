@@ -4,6 +4,7 @@ interface SeoProps {
   title: string;
   description: string;
   path: string;
+  keywords?: string;
   type?: 'website' | 'article';
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   /** Set true for pages with no unique crawlable content: personal dashboards, settings,
@@ -17,20 +18,58 @@ const SITE_URL = 'https://allrounderhelper.vercel.app';
 const OG_IMAGE = `${SITE_URL}/icons/og-cover.png`;
 const SITE_NAME = 'ALLROUNDER HELPER';
 
-export function Seo({ title, description, path, type = 'website', jsonLd, noindex = false }: SeoProps) {
+export function Seo({
+  title,
+  description,
+  path,
+  keywords,
+  type = 'website',
+  jsonLd,
+  noindex = false,
+}: SeoProps) {
   const url = `${SITE_URL}${path}`;
   const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
-  const ldArray = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+  const passedLd = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+
+  const hasAppSchema = passedLd.some(
+    (s) => s['@type'] === 'WebApplication' || s['@type'] === 'SoftwareApplication'
+  );
+
+  const autoAppSchema: Record<string, unknown>[] =
+    !noindex && !hasAppSchema
+      ? [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebApplication',
+            name: fullTitle,
+            url,
+            description,
+            applicationCategory: 'EducationalApplication',
+            operatingSystem: 'Android, Web, iOS',
+            inLanguage: 'en-IN',
+            isAccessibleForFree: true,
+            offers: {
+              '@type': 'Offer',
+              price: '0',
+              priceCurrency: 'INR',
+            },
+          },
+        ]
+      : [];
+
+  const ldArray = [...autoAppSchema, ...passedLd];
 
   return (
     <Helmet>
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
+      {keywords && <meta name="keywords" content={keywords} />}
       <link rel="canonical" href={url} />
       {noindex && <meta name="robots" content="noindex, follow" />}
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:type" content={type} />
+      <meta property="og:locale" content="en_IN" />
       <meta property="og:url" content={url} />
       <meta property="og:site_name" content={SITE_NAME} />
       <meta property="og:image" content={OG_IMAGE} />

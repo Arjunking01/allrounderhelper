@@ -70,7 +70,7 @@ export default async function handler(req: Request): Promise<Response> {
         status: 200,
         headers: {
           'Content-Type': 'application/json',
-          'Cache-Control': 'no-store, max-age=0',
+          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
         },
       }
     );

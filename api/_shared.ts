@@ -53,10 +53,44 @@ type SizeLimitResult<T> = { ok: true; data: T } | { ok: false; status: number; m
 /** Reads and JSON-parses a request body, rejecting it before it's used if it exceeds
  *  `maxBytes` — checked against the declared Content-Length first (cheap, no read required) and
  *  then enforced again against the actual bytes read, since Content-Length can be absent or lie. */
+/**
+ * Blocks cross-site browser requests (CSRF / foreign-origin AI quota draining)
+ * while permitting same-origin web/PWA requests, Vercel preview deployments,
+ * localhost dev, and native Android WebView requests without an Origin header.
+ */
+export function verifySameOrigin(req: Request): { ok: true } | { ok: false; status: number; message: string } {
+  const fetchSite = req.headers.get('sec-fetch-site')?.toLowerCase();
+  if (fetchSite === 'cross-site') {
+    return { ok: false, status: 403, message: 'Cross-site requests are not allowed.' };
+  }
+
+  const origin = req.headers.get('origin');
+  if (!origin) return { ok: true };
+
+  try {
+    const originHost = new URL(origin).hostname.toLowerCase();
+    const requestHost = (req.headers.get('host') || '').split(':')[0].toLowerCase();
+    const isAllowed =
+      (requestHost && originHost === requestHost) ||
+      originHost === 'allrounderhelper.vercel.app' ||
+      originHost === 'localhost' ||
+      originHost === '127.0.0.1';
+    if (!isAllowed) {
+      return { ok: false, status: 403, message: 'Origin not allowed.' };
+    }
+  } catch {
+    return { ok: false, status: 403, message: 'Invalid Origin header.' };
+  }
+  return { ok: true };
+}
+
 export async function readJsonWithSizeLimit<T = unknown>(
   req: Request,
   maxBytes: number = MAX_AI_BODY_BYTES
 ): Promise<SizeLimitResult<T>> {
+  const originCheck = verifySameOrigin(req);
+  if (!originCheck.ok) return originCheck;
+
   const declaredLength = req.headers.get('content-length');
   if (declaredLength && Number(declaredLength) > maxBytes) {
     return { ok: false, status: 413, message: 'Request body is too large.' };

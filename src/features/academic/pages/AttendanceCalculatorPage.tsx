@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { CalculatorLayout } from '@/components/CalculatorLayout';
 import { FlameCharacter } from '@/components/FlameCharacter';
+import { ViralShareButton } from '@/components/ViralShareButton';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { NumberField } from '@/components/ui/Field';
@@ -301,6 +302,20 @@ export default function AttendanceCalculatorPage() {
                       ? `Safe zone! You can skip up to ${overall.canSkip} upcoming ${overall.canSkip === 1 ? 'class' : 'classes'} overall and stay ≥ ${state.targetPercent}%.`
                       : `Attend the next ${overall.mustAttend} consecutive ${overall.mustAttend === 1 ? 'class' : 'classes'} to reach ${state.targetPercent}%.`}
                 </p>
+                {overall.total > 0 && (
+                  <div className="mt-2.5">
+                    <ViralShareButton
+                      title="My 75% Attendance Status — ALLROUNDER HELPER"
+                      label="Share Status on WhatsApp"
+                      url="https://allrounderhelper.vercel.app/academic-tools/attendance-calculator"
+                      text={
+                        overall.percent >= state.targetPercent
+                          ? `Safe Zone 😎 My attendance is ${overall.percent.toFixed(1)}% — I can safely skip ${overall.canSkip} upcoming ${overall.canSkip === 1 ? 'class' : 'classes'} and stay above ${state.targetPercent}%! Check yours free (no login):`
+                          : `Attendance Alert 😅 Currently at ${overall.percent.toFixed(1)}% — need ${overall.mustAttend} consecutive ${overall.mustAttend === 1 ? 'class' : 'classes'} to hit ${state.targetPercent}%! Check yours free:`
+                      }
+                    />
+                  </div>
+                )}
               </div>
 
               <FlameCharacter
