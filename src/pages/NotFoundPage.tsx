@@ -9,9 +9,10 @@ export default function NotFoundPage() {
       <Seo title="Page Not Found" description="The page you're looking for doesn't exist." path="/404" noindex />
       <div className="glass-hero-surface text-center max-w-md w-full rounded-[24px] p-6 sm:p-8">
         <FlameCharacter
-          mood="think"
-          alt="ALLROUNDER Flame looking for this page"
-          className="h-44 w-44 mx-auto mb-3"
+          mood="search"
+          interactive
+          alt="ALLROUNDER Flame searching for this page"
+          className="h-40 w-40 mx-auto mb-3"
         />
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">404</h1>
         <p className="mt-2 text-sm text-navy-500 dark:text-ink-400">

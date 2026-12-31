@@ -96,6 +96,7 @@ export function FloatingAiButton() {
           >
             <div className="flex items-start gap-2.5">
               <FlameCharacter
+                showGroundShadow={false}
                 mood={activeNudge.subtitle.toLowerCase().includes('overdue') ? 'streak-risk' : 'nudge'}
                 alt=""
                 className="h-14 w-14 shrink-0"

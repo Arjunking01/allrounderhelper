@@ -97,12 +97,12 @@ export default function ProductivityIndexPage() {
           <p className="text-navy-600 dark:text-ink-300 leading-relaxed">
             Most student productivity problems fall into three buckets: not knowing what to work on next, losing
             track of deadlines, and struggling to actually sit down and focus once a task is chosen. The tools
-            above map onto each of those. To-Do List and Priority Matrix help decide what\u2019s next. Assignment
+            above map onto each of those. To-Do List and Priority Matrix help decide what’s next. Assignment
             Tracker, Exam Countdown, and the planners keep deadlines visible. Pomodoro Timer and Focus Mode handle
-            the execution problem once you\u2019ve picked a task.
+            the execution problem once you’ve picked a task.
           </p>
           <p className="text-navy-600 dark:text-ink-300 leading-relaxed">
-            You don\u2019t need to use all sixteen tools at once. Most students settle on two or three that fit their
+            You don’t need to use all sixteen tools at once. Most students settle on two or three that fit their
             routine — for example, Weekly Planner for the overall schedule, Assignment Tracker for deadlines, and
             Pomodoro Timer for study sessions — rather than maintaining every tool in parallel.
           </p>
@@ -113,8 +113,8 @@ export default function ProductivityIndexPage() {
           <p className="text-navy-600 dark:text-ink-300 leading-relaxed">
             Every productivity tool on this page stores its data in your browser, on your device. There is no
             login and no server-side account, which means your notes and plans stay private, but it also means
-            they\u2019re tied to that specific browser. If you plan to switch devices or clear your browser storage,
-            check each tool for an export option first so you don\u2019t lose your data.
+            they’re tied to that specific browser. If you plan to switch devices or clear your browser storage,
+            check each tool for an export option first so you don’t lose your data.
           </p>
         </section>
 

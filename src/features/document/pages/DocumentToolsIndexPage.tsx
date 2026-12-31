@@ -21,7 +21,7 @@ const categoryFaqs = [
   {
     question: 'Which tool should I use to shrink a PDF before submitting it?',
     answer:
-      'Use Compress PDF. It re-optimizes the file\u2019s internal structure and images to reduce size while keeping the document readable — useful when a portal or email provider has an upload size limit.',
+      'Use Compress PDF. It re-optimizes the file’s internal structure and images to reduce size while keeping the document readable — useful when a portal or email provider has an upload size limit.',
   },
   {
     question: 'How do I combine several scanned pages into one PDF?',
@@ -110,8 +110,8 @@ export default function DocumentToolsIndexPage() {
             Every tool in this category — PDF editing, image conversion, OCR text extraction, QR generation and
             scanning — uses in-browser processing rather than sending your file to a server. That matters for two
             practical reasons: your files (which may include ID scans, assignments, or personal documents) never
-            leave your device, and there\u2019s no upload wait for large files since nothing is transmitted anywhere.
-            The trade-off is that very large files are limited by your device\u2019s own memory rather than a server\u2019s.
+            leave your device, and there’s no upload wait for large files since nothing is transmitted anywhere.
+            The trade-off is that very large files are limited by your device’s own memory rather than a server’s.
           </p>
         </section>
 

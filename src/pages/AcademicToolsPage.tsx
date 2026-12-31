@@ -14,17 +14,17 @@ const categoryFaqs = [
   {
     question: 'Which grade calculator should I use first — CGPA or SGPA?',
     answer:
-      'Use the SGPA Calculator if you only need one semester\u2019s grade point average. Use the CGPA Calculator once you have results from more than one semester and want the credit-weighted average across all of them.',
+      'Use the SGPA Calculator if you only need one semester’s grade point average. Use the CGPA Calculator once you have results from more than one semester and want the credit-weighted average across all of them.',
   },
   {
-    question: 'Do these calculators know my university\u2019s exact grading rules?',
+    question: 'Do these calculators know my university’s exact grading rules?',
     answer:
-      'No. Grading scales (0\u201310 point systems, percentage conversion factors, attendance thresholds) vary by university, so every calculator here uses the general formula and lets you enter your own scale or values. Always confirm the exact policy in your institution\u2019s academic handbook before treating a result as official.',
+      'No. Grading scales (0–10 point systems, percentage conversion factors, attendance thresholds) vary by university, so every calculator here uses the general formula and lets you enter your own scale or values. Always confirm the exact policy in your institution’s academic handbook before treating a result as official.',
   },
   {
     question: 'Can I use the Attendance Calculator to plan how many classes I can skip?',
     answer:
-      'Yes \u2014 enter your classes held and attended so far along with your college\u2019s minimum attendance requirement, and it will show how many additional classes you can miss (or need to attend) while staying above that threshold.',
+      'Yes — enter your classes held and attended so far along with your college’s minimum attendance requirement, and it will show how many additional classes you can miss (or need to attend) while staying above that threshold.',
   },
   {
     question: 'Is my grade and marks data stored anywhere?',
@@ -96,16 +96,16 @@ export default function AcademicToolsPage() {
           <h2 className="text-2xl font-semibold">Which academic tool do you actually need?</h2>
           <p className="text-navy-600 dark:text-ink-300 leading-relaxed">
             Most students land on this page for one of three reasons: they just got results and want to know
-            their SGPA or CGPA, they\u2019re worried about falling below their attendance requirement, or they need
+            their SGPA or CGPA, they’re worried about falling below their attendance requirement, or they need
             to work out what score they still need on a final exam. The fourteen tools below cover those situations
-            plus the smaller, recurring calculations \u2014 unit conversions, budget tracking, study hours \u2014 that come
+            plus the smaller, recurring calculations — unit conversions, budget tracking, study hours — that come
             up around exam season.
           </p>
           <p className="text-navy-600 dark:text-ink-300 leading-relaxed">
             A quick way to choose: if you have results from <em>one</em> semester, start with SGPA. If you have
             results from <em>multiple</em> semesters and want the cumulative figure, use CGPA. If a professor or
             portal only shows a percentage and you need the grade-point equivalent (or the reverse), use GPA to
-            Percentage or Semester Percentage. If you\u2019re trying to figure out whether you can afford to miss
+            Percentage or Semester Percentage. If you’re trying to figure out whether you can afford to miss
             class, use the Attendance Calculator before you skip, not after.
           </p>
         </section>
@@ -113,12 +113,12 @@ export default function AcademicToolsPage() {
         <section className="space-y-3">
           <h2 className="text-2xl font-semibold">How these calculators handle grading differences</h2>
           <p className="text-navy-600 dark:text-ink-300 leading-relaxed">
-            Grading systems are not standardized across universities \u2014 some use a 10-point scale, some a 4-point
+            Grading systems are not standardized across universities — some use a 10-point scale, some a 4-point
             scale, and percentage-to-GPA conversion factors differ by institution. Rather than hardcoding one
-            university\u2019s policy, each calculator here asks for the raw numbers (grade points, credits, marks,
+            university’s policy, each calculator here asks for the raw numbers (grade points, credits, marks,
             or attendance counts) and applies the general formula, so the math is transparent and you can check
-            it against your own transcript. Where a calculator needs an assumption \u2014 like the common CGPA \u00d7 9.5
-            percentage conversion \u2014 that assumption is stated on the tool\u2019s own page.
+            it against your own transcript. Where a calculator needs an assumption — like the common CGPA × 9.5
+            percentage conversion — that assumption is stated on the tool’s own page.
           </p>
         </section>
 
@@ -126,7 +126,7 @@ export default function AcademicToolsPage() {
           <h2 className="text-2xl font-semibold">A typical workflow around exam season</h2>
           <p className="text-navy-600 dark:text-ink-300 leading-relaxed">
             Students commonly move through these tools in sequence: checking the Attendance Calculator early in
-            the semester to confirm they\u2019re not at risk of an attendance shortfall, using the Marks Required
+            the semester to confirm they’re not at risk of an attendance shortfall, using the Marks Required
             calculator before a final exam to see what score is needed for a target grade, then running SGPA once
             results are out, and finally updating CGPA once every semester on record has a confirmed grade. For
             ongoing coursework, the Study Hours and Study Planner tools (in Productivity) pair naturally with the

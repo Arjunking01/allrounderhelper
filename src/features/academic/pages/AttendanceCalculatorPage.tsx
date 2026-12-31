@@ -157,7 +157,7 @@ export default function AttendanceCalculatorPage() {
     overall.total === 0
       ? 'study'
       : overall.percent >= state.targetPercent
-        ? 'celebrate'
+        ? 'cool'
         : 'streak-risk';
 
   return (

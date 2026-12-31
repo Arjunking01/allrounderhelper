@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { FlameCharacter } from '@/components/FlameCharacter';
 import { motion } from 'framer-motion';
 import { Seo, SITE_URL } from '@/components/Seo';
 import { Breadcrumbs, breadcrumbJsonLd } from '@/components/ui/Breadcrumbs';
@@ -43,7 +44,10 @@ export default function CreatorToolsIndexPage() {
         <Breadcrumbs items={[{ label: 'Creator Tools' }]} />
       </div>
       <header className="mx-auto max-w-6xl px-4 sm:px-6 pt-2 pb-2.5">
-        <h1 className="text-2xl sm:text-3xl font-semibold">Creator Tools</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl sm:text-3xl font-semibold">Creator Tools</h1>
+          <FlameCharacter mood="coding" interactive alt="Flame creator studio companion" className="h-14 w-14 sm:h-16 sm:w-16 shrink-0" />
+        </div>
         <p className="mt-1 text-xs sm:text-sm text-navy-500 dark:text-ink-400 max-w-2xl">
           Color, gradient, palette, and sizing tools for thumbnails, social posts, and print — all free, all in your browser.
         </p>
@@ -88,7 +92,7 @@ export default function CreatorToolsIndexPage() {
             Generator) help you build a consistent visual identity across thumbnails, slides, and social posts.
             Sizing and print tools (Aspect Ratio, Resolution, DPI, Social Media Size Guide, Thumbnail Safe Zone
             Checker) solve the more technical problem of making sure your image is the right shape and sharp
-            enough for wherever it\u2019s going — a video thumbnail, a printed poster, or a specific platform\u2019s upload
+            enough for wherever it’s going — a video thumbnail, a printed poster, or a specific platform’s upload
             requirements.
           </p>
         </section>

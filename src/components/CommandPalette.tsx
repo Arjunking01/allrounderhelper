@@ -1,3 +1,4 @@
+import { FlameCharacter } from '@/components/FlameCharacter';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Star, Clock, CornerDownLeft } from 'lucide-react';
@@ -148,7 +149,12 @@ export function CommandPalette() {
                   <Clock size={11} /> {recent.length > 0 ? 'Recent' : 'Suggested'}
                 </p>
               )}
-              {results.length === 0 && <p className="px-4 py-6 text-sm text-navy-400 text-center">No results for "{query}"</p>}
+              {results.length === 0 && (
+                <div className="flex flex-col items-center justify-center px-4 py-6 text-center">
+                  <FlameCharacter mood="search" alt="No matching tools" className="h-16 w-16 mb-2" />
+                  <p className="text-sm text-navy-500 dark:text-ink-400">No results for &ldquo;{query}&rdquo;</p>
+                </div>
+              )}
               {results.map((item, i) => {
                 const Icon = item.icon;
                 const isFavorite = favorites.includes(item.path);
