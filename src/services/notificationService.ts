@@ -332,7 +332,7 @@ export async function showAppNotification(payload: AppNotificationPayload): Prom
 export async function sendTestNotification(): Promise<boolean> {
   return showAppNotification({
     title: 'ALLROUNDER HELPER',
-    body: 'Alerts active: exam, period & focus reminders arrive right here.',
+    body: 'Alerts active — exam, period & focus reminders are ready.',
     url: '/settings',
     tag: 'ar-test-notification',
     renotify: true,

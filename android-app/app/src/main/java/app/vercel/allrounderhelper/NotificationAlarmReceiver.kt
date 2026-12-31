@@ -186,6 +186,10 @@ class NotificationAlarmReceiver : BroadcastReceiver() {
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent)
 
+            if (avatarBitmap != null) {
+                builder.setLargeIcon(avatarBitmap)
+            }
+
             // Attach WhatsApp-style 1-tap Present / Absent buttons for period notifications.
             if (subjectId.isNotBlank()) {
                 val presentIntent = Intent(context, NotificationAlarmReceiver::class.java).apply {
