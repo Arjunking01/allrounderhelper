@@ -32,12 +32,12 @@ export function InstallBanner() {
     ? updateStatus === 'downloading'
       ? `Downloading update (${updateProgress}%) — installer opens automatically.`
       : updateStatus === 'permission'
-        ? 'Allow ALLROUNDER HELPER once to install updates directly inside the app.'
+        ? 'Allow once to enable in-app updates.'
         : updateStatus === 'installing'
-          ? 'Opening Android update prompt — all your study data stays intact.'
+          ? 'Opening installer — data stays safe.'
           : updateStatus === 'error'
             ? 'Update download interrupted. Tap Retry to try again.'
-            : 'Tap Update to install right inside the app — zero data loss.'
+            : 'Install right inside the app — zero data loss.'
     : isAndroidApkInstall
       ? "Open WhatsApp PDFs fullscreen & get native alerts. Tap 'Download anyway' if Chrome asks."
       : 'Install as an app for ad-free fullscreen PDFs & instant daily study.';

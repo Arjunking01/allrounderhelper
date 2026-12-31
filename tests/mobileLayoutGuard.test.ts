@@ -66,4 +66,13 @@ describe('Mobile-first layout, Android WebView & zero-leak regression guards', (
     expect(versionApi).toContain('AR_VERSION_CODE:');
     expect(versionApi).toContain("'Cache-Control': 'no-store, max-age=0'");
   });
+
+  it('provides Android 8+ Adaptive Icons so system Settings never fall back to the default Android robot', () => {
+    const ic = read('android-app/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml');
+    const icRound = read('android-app/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml');
+    expect(ic).toContain('<adaptive-icon');
+    expect(ic).toContain('@drawable/ic_launcher_foreground');
+    expect(icRound).toContain('<adaptive-icon');
+    expect(fs.existsSync(path.join(ROOT, 'android-app/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png'))).toBe(true);
+  });
 });

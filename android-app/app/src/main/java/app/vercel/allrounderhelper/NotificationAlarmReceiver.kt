@@ -114,12 +114,11 @@ class NotificationAlarmReceiver : BroadcastReceiver() {
                 }
                 canvas.clipPath(clipPath)
                 val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.parseColor("#0B1220")
+                    color = Color.parseColor("#0A0E1A")
                     style = Paint.Style.FILL
                 }
                 canvas.drawCircle(radius, radius, radius, bgPaint)
-                val inset = 16
-                drawable.setBounds(inset, inset, size - inset, size - inset)
+                drawable.setBounds(0, 0, size, size)
                 drawable.draw(canvas)
                 bitmap
             } catch (_: Exception) {
