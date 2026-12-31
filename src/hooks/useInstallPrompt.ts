@@ -2,9 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CONFIGURED_ANDROID_APK_URL,
   LATEST_ANDROID_VERSION_CODE,
-  LOCAL_FALLBACK_APK_PATH,
   detectAndroidNativeApp,
-  isAndroidDevice,
 } from '@/config/appRelease';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -125,32 +123,6 @@ export function useInstallPrompt() {
     };
   }, [androidApp.isNativeApp]);
 
-  // On Android browsers: verify the same-origin APK endpoint is live before offering APK install.
-  useEffect(() => {
-    if (!isAndroidDevice() || androidApp.isNativeApp) return;
-
-    let cancelled = false;
-    (async () => {
-      const candidates = [CONFIGURED_ANDROID_APK_URL, LOCAL_FALLBACK_APK_PATH].filter(Boolean);
-      for (const candidate of candidates) {
-        try {
-          const res = await fetch(candidate, { method: 'HEAD', cache: 'no-store' });
-          const contentType = res.headers.get('content-type') || '';
-          if (!cancelled && res.ok && !contentType.includes('text/html')) {
-            setResolvedApkUrl(candidate);
-            return;
-          }
-        } catch {
-          // Try next candidate or fall back to PWA install.
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [androidApp.isNativeApp]);
-
   useEffect(() => {
     if (isRunningStandalone() || androidApp.isNativeApp) {
       setInstalled(true);
@@ -206,8 +178,9 @@ export function useInstallPrompt() {
     link.remove();
   }, [androidApp.isNativeApp, resolvedApkUrl]);
 
-  const isAndroidBrowser = isAndroidDevice() && !androidApp.isNativeApp && !installed;
-  const useAndroidApkInstall = Boolean(isAndroidBrowser && resolvedApkUrl);
+  // Always prefer Chrome's native 1-tap PWA (WebAPK) install on browsers:
+  // zero "File might be harmful" dialog, zero Play Protect scans, and 100% automatic silent updates.
+  const useAndroidApkInstall = false;
 
   const promptInstall = useCallback(async () => {
     if (useAndroidApkInstall) {

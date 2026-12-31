@@ -40,7 +40,7 @@ export function InstallBanner() {
             : 'Install right inside the app — zero data loss.'
     : isAndroidApkInstall
       ? "Open WhatsApp PDFs fullscreen & get native alerts. Tap 'Download anyway' if Chrome asks."
-      : 'Install as an app for ad-free fullscreen PDFs & instant daily study.';
+      : '1-tap install — zero downloads, ad-free PDFs & automatic updates.';
 
   return (
     <AnimatePresence>

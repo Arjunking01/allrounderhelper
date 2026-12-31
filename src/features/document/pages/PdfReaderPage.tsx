@@ -8,7 +8,8 @@ import { useToast } from '@/components/ToastProvider';
 import { getDocumentToolBySlug } from '@/data/documentToolsRegistry';
 import { formatBytes } from '@/hooks/useToolHistory';
 import { ImmersivePdfViewer } from '@/features/document/components/ImmersivePdfViewer';
-import { CONFIGURED_ANDROID_APK_URL, detectAndroidNativeApp, isAndroidDevice } from '@/config/appRelease';
+import { detectAndroidNativeApp, isAndroidDevice } from '@/config/appRelease';
+import { useInstallPrompt } from '@/hooks/useInstallPrompt';
 import {
   consumePendingLaunchedPdf,
   deleteStoredPdf,
@@ -78,6 +79,7 @@ interface ActivePdfSession {
 
 export default function PdfReaderPage() {
   const { showToast } = useToast();
+  const { canInstall, promptInstall } = useInstallPrompt();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [recentPdfs, setRecentPdfs] = useState<StoredPdfSummary[]>([]);
   const [activePdf, setActivePdf] = useState<ActivePdfSession | null>(null);
@@ -260,7 +262,7 @@ export default function PdfReaderPage() {
       article={article}
     >
       <div className="space-y-5">
-        {isAndroidDevice() && !detectAndroidNativeApp().isNativeApp && (
+        {canInstall && isAndroidDevice() && !detectAndroidNativeApp().isNativeApp && (
           <Card className="border-[#168cff]/30 bg-[#168cff]/[0.06] p-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
@@ -269,22 +271,21 @@ export default function PdfReaderPage() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-navy-900 dark:text-white leading-tight">
-                    Open WhatsApp PDFs in 1 tap (like Acrobat)
+                    Install ALLROUNDER HELPER in 1 tap
                   </p>
                   <p className="mt-0.5 text-xs text-navy-600 dark:text-[#b7bfd3] leading-snug">
-                    Install the small Android app once so ALLROUNDER HELPER appears right inside Android&apos;s &ldquo;Open with&rdquo; menu — auto-updates live from the web.
+                    Add to your home screen with zero downloads or Play Protect scans — share any WhatsApp PDF straight into ad-free fullscreen reading.
                   </p>
                 </div>
               </div>
-              <a
-                href={CONFIGURED_ANDROID_APK_URL}
-                download="ALLROUNDER-HELPER.apk"
-                rel="noopener noreferrer"
-                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-[#2699ff] to-[#0878ed] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:brightness-110"
+              <button
+                type="button"
+                onClick={() => void promptInstall()}
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-[#2699ff] to-[#0878ed] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:brightness-110 active:scale-95 transition-all"
               >
                 <Download size={14} />
-                Get Android App
-              </a>
+                Install App
+              </button>
             </div>
           </Card>
         )}
