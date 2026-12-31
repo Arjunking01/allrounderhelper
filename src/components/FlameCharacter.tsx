@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import flameOriginal from '@/assets/ai-character/allrounder-ai-avatar.png';
 import flameCelebrateStatic from '@/assets/ai-character/flame-celebrate.png';
 import flameCelebrateAnim from '@/assets/ai-character/flame-celebrate.webp';
@@ -55,6 +55,13 @@ const MOOD_SHADOWS: Record<FlameMood, string> = {
   focus: 'drop-shadow-[0_10px_26px_rgba(22,140,255,0.52)]',
 };
 
+const SPARK_OFFSETS = [
+  { x: -22, y: -24, color: '#FBBF24' },
+  { x: 22, y: -22, color: '#FB923C' },
+  { x: -26, y: 6, color: '#38BDF8' },
+  { x: 26, y: 8, color: '#F97316' },
+];
+
 interface FlameCharacterProps {
   mood?: FlameMood;
   className?: string;
@@ -66,8 +73,8 @@ interface FlameCharacterProps {
 /**
  * Situational animated ALLROUNDER Flame companion across all 7 character-locked
  * moods (idle, study, celebrate, nudge, think, streak-risk, focus) with smooth
- * transparent animated WebP loops and automatic 2-tier static PNG fallback so a
- * broken mascot image can never appear on stale caches or slow connections.
+ * transparent animated WebP loops, interactive tap spark-burst power-up, and
+ * automatic 2-tier static PNG fallback.
  */
 export function FlameCharacter({
   mood = 'idle',
@@ -78,6 +85,16 @@ export function FlameCharacter({
 }: FlameCharacterProps) {
   const reduceMotion = useReducedMotion();
   const [fallbackLevel, setFallbackLevel] = useState<0 | 1 | 2>(0);
+  const [sparkBurstId, setSparkBurstId] = useState<number | null>(null);
+  const burstTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current);
+      }
+    };
+  }, []);
 
   const primarySrc = reduceMotion ? STATIC_MOOD_ASSETS[mood] : ANIMATED_MOOD_ASSETS[mood];
   const src =
@@ -87,25 +104,64 @@ export function FlameCharacter({
         ? STATIC_MOOD_ASSETS[mood]
         : flameOriginal;
 
+  function handleTap() {
+    if (interactive && !reduceMotion) {
+      setSparkBurstId(Date.now());
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current);
+      }
+      burstTimerRef.current = window.setTimeout(() => setSparkBurstId(null), 650);
+    }
+    onClick?.();
+  }
+
   return (
-    <motion.img
-      key={`${mood}-${fallbackLevel}`}
-      src={src}
-      alt={alt}
-      loading="eager"
-      decoding="async"
-      onClick={onClick}
-      onError={() => {
-        setFallbackLevel((lvl) => (lvl < 2 ? ((lvl + 1) as 1 | 2) : 2));
-      }}
-      whileHover={interactive && !reduceMotion ? { scale: 1.08, rotate: 2 } : undefined}
-      whileTap={interactive && !reduceMotion ? { scale: 0.9, rotate: -5 } : undefined}
-      className={clsx(
-        'object-contain select-none',
-        MOOD_SHADOWS[mood],
-        interactive && 'cursor-pointer',
-        className
-      )}
-    />
+    <span className={clsx('relative inline-flex items-center justify-center shrink-0', className)}>
+      <motion.img
+        key={`${mood}-${fallbackLevel}`}
+        src={src}
+        alt={alt}
+        loading="eager"
+        decoding="async"
+        onClick={interactive || onClick ? handleTap : undefined}
+        onError={() => {
+          setFallbackLevel((lvl) => (lvl < 2 ? ((lvl + 1) as 1 | 2) : 2));
+        }}
+        animate={
+          sparkBurstId && !reduceMotion
+            ? { y: [0, -7, 0], scale: [1, 1.09, 1] }
+            : undefined
+        }
+        transition={{ duration: 0.42, ease: 'easeOut' }}
+        whileHover={interactive && !reduceMotion ? { scale: 1.08, rotate: 2 } : undefined}
+        whileTap={interactive && !reduceMotion ? { scale: 0.9, rotate: -5 } : undefined}
+        className={clsx(
+          'h-full w-full object-contain select-none',
+          sparkBurstId ? MOOD_SHADOWS.celebrate : MOOD_SHADOWS[mood],
+          interactive && 'cursor-pointer'
+        )}
+      />
+      <AnimatePresence>
+        {sparkBurstId && !reduceMotion && (
+          <span
+            key={sparkBurstId}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible"
+          >
+            {SPARK_OFFSETS.map((s, idx) => (
+              <motion.span
+                key={idx}
+                initial={{ opacity: 0.95, scale: 0.5, x: 0, y: 0 }}
+                animate={{ opacity: 0, scale: 1.2, x: s.x, y: s.y }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.55, ease: 'easeOut' }}
+                className="absolute h-2 w-2 rounded-full"
+                style={{ backgroundColor: s.color, boxShadow: `0 0 8px ${s.color}` }}
+              />
+            ))}
+          </span>
+        )}
+      </AnimatePresence>
+    </span>
   );
 }
