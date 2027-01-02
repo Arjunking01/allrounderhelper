@@ -17,6 +17,14 @@ interface StoredExam {
   date: string; // YYYY-MM-DD
 }
 
+function safeSetStorage(key: string, value: string): void {
+  try {
+    safeSetStorage(key, value);
+  } catch {
+    // Non-fatal in private browsing or when storage quota is full
+  }
+}
+
 const NOTIFIED_EXAMS_KEY = 'ar-notified-exams-v1';
 
 function localDateKey(date: Date): string {
@@ -36,7 +44,7 @@ function readNotifiedSet(): Record<string, string> {
 
 function saveNotifiedSet(map: Record<string, string>): void {
   try {
-    localStorage.setItem(NOTIFIED_EXAMS_KEY, JSON.stringify(map));
+    safeSetStorage(NOTIFIED_EXAMS_KEY, JSON.stringify(map));
   } catch {
     // Non-fatal.
   }
@@ -148,8 +156,8 @@ function checkCompletedFocusSession(): void {
       },
       ...(Array.isArray(existing) ? existing : []),
     ].slice(0, 100);
-    localStorage.setItem('ar-focus-sessions', JSON.stringify(nextSessions));
-    localStorage.setItem('ar-focus-runtime', JSON.stringify(DEFAULT_FOCUS_RUNTIME));
+    safeSetStorage('ar-focus-sessions', JSON.stringify(nextSessions));
+    safeSetStorage('ar-focus-runtime', JSON.stringify(DEFAULT_FOCUS_RUNTIME));
 
     if (getNotificationPermission() === 'granted') {
       void showAppNotification({
@@ -197,9 +205,9 @@ function checkCompletedPomodoroSession(): void {
         stats = {};
       }
       stats[today] = (stats[today] ?? 0) + 1;
-      localStorage.setItem('ar-pomodoro-stats', JSON.stringify(stats));
+      safeSetStorage('ar-pomodoro-stats', JSON.stringify(stats));
     }
-    localStorage.setItem('ar-pomodoro-runtime', JSON.stringify({ status: 'idle', mode: wasWork ? 'break' : 'work', targetEnd: null, secondsLeft: 0 }));
+    safeSetStorage('ar-pomodoro-runtime', JSON.stringify({ status: 'idle', mode: wasWork ? 'break' : 'work', targetEnd: null, secondsLeft: 0 }));
 
     if (getNotificationPermission() === 'granted') {
       void showAppNotification({
@@ -239,7 +247,7 @@ function checkAttendanceShortageReminder(): void {
         ? `${worst.name} is at ${pct}% — attend the next ${mustAttend} ${mustAttend === 1 ? 'class' : 'classes'} to reach ${targetPercent}%.`
         : `${worst.name} (${pct}%) and ${lowSubjects.length - 1} other ${lowSubjects.length - 1 === 1 ? 'subject are' : 'subjects are'} below ${targetPercent}%.`;
 
-    localStorage.setItem(NOTIFIED_ATTENDANCE_KEY, today);
+    safeSetStorage(NOTIFIED_ATTENDANCE_KEY, today);
     void showAppNotification({
       title: 'Attendance alert',
       body,
@@ -336,7 +344,7 @@ function checkAndSchedulePeriodReminders(): void {
         for (const [k, v] of Object.entries(notifiedMap)) {
           if (k.endsWith(`:${todayKey}`)) pruned[k] = v;
         }
-        localStorage.setItem(NOTIFIED_PERIODS_KEY, JSON.stringify(pruned));
+        safeSetStorage(NOTIFIED_PERIODS_KEY, JSON.stringify(pruned));
       } catch {
         // Non-fatal.
       }
