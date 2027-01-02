@@ -19,7 +19,7 @@ interface StoredExam {
 
 function safeSetStorage(key: string, value: string): void {
   try {
-    safeSetStorage(key, value);
+    localStorage.setItem(key, value);
   } catch {
     // Non-fatal in private browsing or when storage quota is full
   }
