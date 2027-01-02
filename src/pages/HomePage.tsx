@@ -119,8 +119,6 @@ const EXPLORE_CATEGORIES: { id: ExploreCategory; label: string }[] = [
   { id: 'Creator Tools', label: 'Creator' },
 ];
 
-const QUICK_ACCESS_PATHS = new Set(QUICK_ACCESS.map((item) => item.href));
-
 const WORKFLOW_PILLS = [
   { label: 'Exam countdown', href: '/productivity/exam-countdown' },
   { label: 'Habit streak', href: '/productivity/habit-tracker' },
@@ -157,23 +155,26 @@ export default function HomePage() {
   const { speak, stop, status: voiceStatus, supported: voiceSupported } = useMascotVoice();
   const [speakingQuote, setSpeakingQuote] = useState(false);
   const [exploreCategory, setExploreCategory] = useState<ExploreCategory>('All');
+  const [toolFilter, setToolFilter] = useState('');
   const exploreScrollRef = useRef<HTMLDivElement>(null);
 
   const allExploreTools = useMemo(
-    () =>
-      getAllSearchableItems().filter(
-        (item) => item.section !== 'Pages' && !QUICK_ACCESS_PATHS.has(item.path)
-      ),
+    () => getAllSearchableItems().filter((item) => item.section !== 'Pages'),
     []
   );
 
-  const filteredExploreTools = useMemo(
-    () =>
-      exploreCategory === 'All'
-        ? allExploreTools
-        : allExploreTools.filter((item) => item.section === exploreCategory),
-    [allExploreTools, exploreCategory]
-  );
+  const filteredExploreTools = useMemo(() => {
+    const q = toolFilter.trim().toLowerCase();
+    return allExploreTools.filter((item) => {
+      if (exploreCategory !== 'All' && item.section !== exploreCategory) return false;
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.subtitle.toLowerCase().includes(q) ||
+        item.section.toLowerCase().includes(q)
+      );
+    });
+  }, [allExploreTools, exploreCategory, toolFilter]);
 
   function handleSelectExploreCategory(category: ExploreCategory) {
     setExploreCategory(category);
@@ -374,6 +375,103 @@ export default function HomePage() {
               <p className="mt-0.5 text-[11px] text-navy-500 dark:text-[#98a6c8] truncate">Hit target CGPA or %</p>
             </Link>
           </div>
+        </section>
+
+        {/* 1-Tap All-Tools Hub — Reach any of 40+ tools in a single tap without nested menus */}
+        <section aria-label="All tools 1-tap launcher" className="mt-4">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-sans text-[15px] font-semibold tracking-tight text-navy-900 dark:text-[#f5f6fa]">
+              All tools — 1 tap
+            </h3>
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-navy-400" />
+                <input
+                  type="search"
+                  value={toolFilter}
+                  onChange={(e) => setToolFilter(e.target.value)}
+                  placeholder="Quick filter…"
+                  aria-label="Filter all tools"
+                  className="w-36 sm:w-44 rounded-full border border-navy-200/80 bg-white/80 pl-7 pr-2.5 py-1 text-[11.5px] text-navy-800 placeholder:text-navy-400 focus:border-[#168cff] focus:outline-none dark:border-white/12 dark:bg-white/8 dark:text-white dark:placeholder:text-[#8d96ab]"
+                />
+              </div>
+              <span className="text-xs text-navy-500 dark:text-[#9298a8]">
+                {filteredExploreTools.length} tools
+              </span>
+              <div className="hidden sm:flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => stepExploreScroll(-430)}
+                  aria-label="Scroll tools left"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-navy-200/80 bg-white/80 text-navy-700 hover:border-[#168cff]/50 hover:text-[#0878ed] dark:border-white/12 dark:bg-white/8 dark:text-[#d5d8e2]"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepExploreScroll(430)}
+                  aria-label="Scroll tools right"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-navy-200/80 bg-white/80 text-navy-700 hover:border-[#168cff]/50 hover:text-[#0878ed] dark:border-white/12 dark:bg-white/8 dark:text-[#d5d8e2]"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="mb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar overscroll-x-contain">
+            {EXPLORE_CATEGORIES.map((cat) => {
+              const active = exploreCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleSelectExploreCategory(cat.id)}
+                  className={`shrink-0 rounded-full px-3 py-1 text-[11.5px] font-medium border ${
+                    active
+                      ? 'border-[#168cff]/60 bg-[#0878ed] text-white'
+                      : 'border-navy-200/80 bg-white/75 text-navy-600 hover:border-[#168cff]/45 dark:border-white/12 dark:bg-white/6 dark:text-[#b7bfd3]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {filteredExploreTools.length === 0 ? (
+            <p className="rounded-xl border border-navy-200/60 bg-white/60 px-3 py-2.5 text-xs text-navy-500 dark:border-white/10 dark:bg-white/5 dark:text-[#9298a8]">
+              No matching tools — clear filter to see all {allExploreTools.length} tools.
+            </p>
+          ) : (
+            <div
+              ref={exploreScrollRef}
+              className="grid grid-flow-col grid-rows-2 auto-cols-[185px] sm:auto-cols-[205px] gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar overscroll-x-contain pb-1"
+            >
+              {filteredExploreTools.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.id}
+                    to={item.path}
+                    className="glass-card-premium group flex items-center gap-2.5 rounded-[14px] px-2.5 py-2 sm:px-3 sm:py-2.5 hover:border-[#168cff]/50"
+                  >
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#2699ff] to-[#0878ed] text-white shadow-sm">
+                      <Icon size={15} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h4 className="font-sans text-[12px] font-semibold leading-tight truncate text-navy-900 group-hover:text-[#0878ed] dark:text-[#f5f6fa] dark:group-hover:text-[#3ba0ff]">
+                        {item.title}
+                      </h4>
+                      <p className="mt-0.5 text-[10.5px] leading-tight text-navy-500 dark:text-[#9298a8] line-clamp-1">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* Live Study Pulse pills */}
@@ -620,85 +718,6 @@ export default function HomePage() {
           <AffiliateRecommendationBar context="home" />
         </div>
 
-        {/* More Tools to Explore — Zero-Animation Horizontal Side-Scroll Rail */}
-        <section className="mt-5">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="font-sans text-[15px] font-semibold tracking-tight text-navy-900 dark:text-[#f5f6fa]">
-              More tools to explore
-            </h3>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-navy-500 dark:text-[#9298a8]">
-                {filteredExploreTools.length} tools · Swipe →
-              </span>
-              <div className="hidden sm:flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => stepExploreScroll(-430)}
-                  aria-label="Scroll tools left"
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-navy-200/80 bg-white/80 text-navy-700 hover:border-[#168cff]/50 hover:text-[#0878ed] dark:border-white/12 dark:bg-white/8 dark:text-[#d5d8e2]"
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => stepExploreScroll(430)}
-                  aria-label="Scroll tools right"
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-navy-200/80 bg-white/80 text-navy-700 hover:border-[#168cff]/50 hover:text-[#0878ed] dark:border-white/12 dark:bg-white/8 dark:text-[#d5d8e2]"
-                >
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="mb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar overscroll-x-contain">
-            {EXPLORE_CATEGORIES.map((cat) => {
-              const active = exploreCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => handleSelectExploreCategory(cat.id)}
-                  className={`shrink-0 rounded-full px-3 py-1 text-[11.5px] font-medium border ${
-                    active
-                      ? 'border-[#168cff]/60 bg-[#0878ed] text-white'
-                      : 'border-navy-200/80 bg-white/75 text-navy-600 hover:border-[#168cff]/45 dark:border-white/12 dark:bg-white/6 dark:text-[#b7bfd3]'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div
-            ref={exploreScrollRef}
-            className="grid grid-flow-col grid-rows-2 auto-cols-[185px] sm:auto-cols-[205px] gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar overscroll-x-contain pb-1"
-          >
-            {filteredExploreTools.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.id}
-                  to={item.path}
-                  className="glass-card-premium group flex items-center gap-2.5 rounded-[14px] px-2.5 py-2 sm:px-3 sm:py-2.5 hover:border-[#168cff]/50"
-                >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#2699ff] to-[#0878ed] text-white shadow-sm">
-                    <Icon size={15} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h4 className="font-sans text-[12px] font-semibold leading-tight truncate text-navy-900 group-hover:text-[#0878ed] dark:text-[#f5f6fa] dark:group-hover:text-[#3ba0ff]">
-                      {item.title}
-                    </h4>
-                    <p className="mt-0.5 text-[10.5px] leading-tight text-navy-500 dark:text-[#9298a8] line-clamp-1">
-                      {item.subtitle}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
       </main>
     </>
   );

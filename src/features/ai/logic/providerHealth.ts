@@ -44,11 +44,20 @@ export function recordProviderFailure(providerId: string, code: AIErrorCode) {
 }
 
 /** Returns a non-negative routing penalty (0 = fully healthy) for use by the routing policy. */
+const RATE_LIMIT_COOLDOWN_MS = 90 * 1000; // 90s full deprioritization after a 429/5xx
+
 export function getHealthPenalty(providerId: string): number {
   const entry = health.get(providerId);
   if (!entry || !entry.lastFailureAt) return 0;
   const age = Date.now() - entry.lastFailureAt;
   if (age > FAILURE_DECAY_MS) return 0;
+  // Immediately shift subsequent turns away from a rate-limited or unavailable provider
+  if (
+    (entry.lastFailureCode === 'rate_limited' || entry.lastFailureCode === 'provider_unavailable') &&
+    age <= RATE_LIMIT_COOLDOWN_MS
+  ) {
+    return MAX_PENALTY;
+  }
   return Math.min(entry.consecutiveFailures * PENALTY_PER_FAILURE, MAX_PENALTY);
 }
 

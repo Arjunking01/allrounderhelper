@@ -97,10 +97,11 @@ export function Header() {
           <button
             type="button"
             onClick={openCommandPalette}
-            className="sm:hidden flex h-9 w-9 items-center justify-center rounded-full border border-navy-200/80 bg-white/60 text-navy-600 dark:border-white/12 dark:bg-white/6 dark:text-[#b7bfd3]"
-            aria-label="Open search"
+            className="sm:hidden inline-flex h-9 items-center gap-1.5 rounded-full border border-navy-200/80 bg-white/75 px-3 text-[11.5px] font-medium text-navy-700 hover:border-[#168cff]/50 active:scale-95 transition-all dark:border-white/12 dark:bg-white/8 dark:text-[#d5d8e2]"
+            aria-label="Open all 40+ tools search"
           >
-            <Search size={15} />
+            <Search size={13} className="text-[#168cff]" />
+            <span>Tools</span>
           </button>
           <ThemeToggle />
         </div>

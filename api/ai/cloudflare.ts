@@ -16,7 +16,7 @@
 // is NOT an OpenAI-compatible shape, which is why CloudflareProvider.ts is a bespoke
 // provider rather than using createOpenAICompatibleProvider.
 
-import { readJsonWithSizeLimit } from '../_shared';
+import { readJsonWithSizeLimit , createUpstreamSignal } from '../_shared';
 
 export const config = { runtime: 'edge' };
 
@@ -58,8 +58,7 @@ export default async function handler(req: Request): Promise<Response> {
     return json({ error: { message: `Invalid Cloudflare Workers AI model id: "${requestedModel}". Expected the form "@cf/<vendor>/<model>".` } }, 400);
   }
   const model = requestedModel || DEFAULT_MODEL;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 55_000);
+  const { signal: upstreamSignal, cleanup: cleanupSignal } = createUpstreamSignal(req.signal, 24_000);
 
   try {
     const upstream = await fetch(
@@ -68,7 +67,7 @@ export default async function handler(req: Request): Promise<Response> {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiToken}` },
         body: JSON.stringify({ messages: payload.messages }),
-        signal: controller.signal,
+        signal: upstreamSignal,
       }
     );
 
@@ -83,6 +82,6 @@ export default async function handler(req: Request): Promise<Response> {
     }
     return json({ error: { message: 'Could not reach Cloudflare Workers AI.' } }, 502);
   } finally {
-    clearTimeout(timeout);
+    cleanupSignal();
   }
 }

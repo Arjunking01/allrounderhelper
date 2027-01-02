@@ -334,8 +334,6 @@ export default function AiAssistantPage() {
       return;
     }
 
-    recordMessage();
-
     let id = activeId;
     if (!id) id = createConversation();
 
@@ -351,6 +349,7 @@ export default function AiAssistantPage() {
       try {
         const imageResult = await generateImage(content);
         if (imageResult.ok) {
+          recordMessage();
           appendMessage(id, {
             id: crypto.randomUUID(),
             role: 'assistant',
@@ -428,6 +427,7 @@ export default function AiAssistantPage() {
       // that content stays on screen (marked continuable so the student can retry just the
       // rest via Continue) rather than being replaced wholesale by the error.
       if (outcome.accumulatedText.trim()) {
+        recordMessage();
         updateMessage(id, assistantId, outcome.accumulatedText, false, { isError: false, finishReason: 'length', continuable: true, manualContinuations: 0 });
         showToast(`Couldn't finish the rest — ${outcome.error.message}`, 'error');
       } else if (started) {
@@ -444,6 +444,7 @@ export default function AiAssistantPage() {
     // itself as "the answer" the moment a manual Continue extended it — see PHASE_2_LEDGER.md,
     // "Continue must not duplicate content"). `content` stays exactly the model's own text;
     // ChatMessageBubble renders the caveat/Continue action from `finishReason`/`continuable`.
+    if (outcome.accumulatedText.trim()) recordMessage();
     const continuable = isContinuableFinishReason(outcome.finishReason);
     const meta = { generationMs: Date.now() - startedAt, modelUsed: settings.model || outcome.providerId, finishReason: outcome.finishReason as GenerationFinishReason, continuable, manualContinuations: 0 };
     if (started) updateMessage(id, assistantId, outcome.accumulatedText, false, meta);
@@ -513,7 +514,6 @@ export default function AiAssistantPage() {
 
     generationLockRef.current = true;
     try {
-    recordMessage();
     pinnedToBottomRef.current = true;
     setIsPinnedToBottom(true);
     setIsGenerating(true);
@@ -559,7 +559,8 @@ export default function AiAssistantPage() {
       return;
     }
 
-    // Only a genuinely successful continuation pass counts against the manual cap.
+    // Only a genuinely successful continuation pass counts against daily usage and the manual cap.
+    recordMessage();
     const manualContinuations = manualSoFar + 1;
     const continuable = isContinuableFinishReason(outcome.finishReason) && manualContinuations < MAX_MANUAL_CONTINUATIONS_PER_ACTION;
     updateMessage(activeId, messageId, outcome.accumulatedText, false, {
@@ -595,7 +596,6 @@ export default function AiAssistantPage() {
     }
     generationLockRef.current = true;
     try {
-    recordMessage();
     // Removes the retried answer AND any trailing notice describing that specific attempt
     // (e.g. a stale "Switched to ..." about the very answer being replaced) — `history` is
     // exactly the conversation state the new attempt should be built from.
@@ -653,6 +653,7 @@ export default function AiAssistantPage() {
       else appendMessage(activeId, { id: assistantId, role: 'assistant', content: outcome.error.message, createdAt: new Date().toISOString(), isSystemNotice: true, isError: true });
       return;
     }
+    if (outcome.accumulatedText.trim()) recordMessage();
     const continuable = isContinuableFinishReason(outcome.finishReason);
     const meta = { generationMs: Date.now() - retryStartedAt, modelUsed: settings.model || outcome.providerId, finishReason: outcome.finishReason as GenerationFinishReason, continuable, manualContinuations: 0 };
     if (started) updateMessage(activeId, assistantId, outcome.accumulatedText, false, meta);
@@ -714,7 +715,6 @@ export default function AiAssistantPage() {
     const truncated = editMessageAndTruncate(activeId, messageId, content);
     if (!truncated) return;
 
-    recordMessage();
     pinnedToBottomRef.current = true;
     setIsPinnedToBottom(true);
     setIsThinking(true);
@@ -767,6 +767,7 @@ export default function AiAssistantPage() {
       else appendMessage(activeId, { id: assistantId, role: 'assistant', content: outcome.error.message, createdAt: new Date().toISOString(), isSystemNotice: true, isError: true });
       return;
     }
+    if (outcome.accumulatedText.trim()) recordMessage();
     const continuable = isContinuableFinishReason(outcome.finishReason);
     const meta = { generationMs: Date.now() - startedAt, modelUsed: settings.model || outcome.providerId, finishReason: outcome.finishReason as GenerationFinishReason, continuable, manualContinuations: 0 };
     if (started) updateMessage(activeId, assistantId, outcome.accumulatedText, false, meta);

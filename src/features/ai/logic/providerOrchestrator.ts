@@ -3,10 +3,12 @@ import { getFallbackChain, getRoutedFallbackChain } from './providerRegistry';
 import { classifyTask, type TaskCategory } from './taskClassification';
 import { recordProviderSuccess, recordProviderFailure } from './providerHealth';
 
-const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_TIMEOUT_MS = 18_000;
 
-/** Errors worth retrying — transient/network-shaped, not user-actionable configuration problems. */
-const RETRYABLE: AIErrorCode[] = ['network', 'timeout', 'provider_unavailable', 'rate_limited'];
+/** Only retry on the SAME provider for brief local network blips.
+ *  Rate limits (429), 5xx provider outages, and timeouts fail over IMMEDIATELY to the next
+ *  healthy provider so multi-user bursts spread across providers instead of stalling. */
+const SAME_PROVIDER_RETRYABLE: AIErrorCode[] = ['network'];
 
 function withTimeout(outerSignal: AbortSignal | undefined, ms: number) {
   const controller = new AbortController();
@@ -127,8 +129,9 @@ export async function sendWithFailover(
       lastResult = result;
       lastProviderId = provider.id;
       if (result.error) recordProviderFailure(provider.id, result.error.code);
-      const retryable = result.error ? RETRYABLE.includes(result.error.code) : false;
-      if (!retryable || attempt === maxAttempts) break; // give up on this provider, move to next in chain
+      const retrySameProvider = result.error ? SAME_PROVIDER_RETRYABLE.includes(result.error.code) : false;
+      if (!retrySameProvider || attempt === maxAttempts) break; // fail over immediately to next provider in chain
+      await new Promise((r) => setTimeout(r, 250 + Math.floor(Math.random() * 150)));
     }
   }
 

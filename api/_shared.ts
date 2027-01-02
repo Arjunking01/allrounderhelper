@@ -65,7 +65,10 @@ export function verifySameOrigin(req: Request): { ok: true } | { ok: false; stat
   }
 
   const origin = req.headers.get('origin');
-  if (!origin) return { ok: true };
+  // Native Android WebView / TWA / WhatsApp in-app browsers can omit Origin or send 'null' / file://
+  if (!origin || origin === 'null' || origin.startsWith('file:') || origin.startsWith('capacitor:')) {
+    return { ok: true };
+  }
 
   try {
     const originHost = new URL(origin).hostname.toLowerCase();
@@ -73,6 +76,8 @@ export function verifySameOrigin(req: Request): { ok: true } | { ok: false; stat
     const isAllowed =
       (requestHost && originHost === requestHost) ||
       originHost === 'allrounderhelper.vercel.app' ||
+      originHost.endsWith('.vercel.app') ||
+      originHost === 'appassets.androidplatform.net' ||
       originHost === 'localhost' ||
       originHost === '127.0.0.1';
     if (!isAllowed) {
@@ -133,4 +138,29 @@ export async function readJsonWithSizeLimit<T = unknown>(
   } catch {
     return { ok: false, status: 400, message: 'Invalid request body.' };
   }
+}
+
+/**
+ * Links an upstream timeout with the incoming client request's AbortSignal so that
+ * when a student clicks Stop or fails over to another provider, the Vercel function
+ * immediately aborts the upstream request instead of holding concurrency/RPM open.
+ */
+export function createUpstreamSignal(
+  reqSignal?: AbortSignal,
+  timeoutMs = 24_000
+): { signal: AbortSignal; cleanup: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException('Upstream timeout', 'AbortError')), timeoutMs);
+  const onReqAbort = () => controller.abort(reqSignal?.reason);
+  if (reqSignal) {
+    if (reqSignal.aborted) controller.abort(reqSignal.reason);
+    else reqSignal.addEventListener('abort', onReqAbort, { once: true });
+  }
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timer);
+      reqSignal?.removeEventListener('abort', onReqAbort);
+    },
+  };
 }

@@ -12,6 +12,7 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 export function CommandPalette() {
   const { isOpen: open, close, toggle } = useCommandPaletteStore();
   const [query, setQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<'Top' | 'Document Tools' | 'Academic Tools' | 'Productivity' | 'Creator Tools'>('Top');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -50,6 +51,7 @@ export function CommandPalette() {
   useEffect(() => {
     if (open) {
       setQuery('');
+      setActiveCategory('Top');
       setActiveIndex(0);
       setTimeout(() => inputRef.current?.focus(), 10);
     }
@@ -57,6 +59,9 @@ export function CommandPalette() {
 
   const results: SearchableItem[] = useMemo(() => {
     if (!query.trim()) {
+      if (activeCategory !== 'Top') {
+        return allItems.filter((i) => i.section === activeCategory);
+      }
       const recentItems = recent
         .map((r) => allItems.find((i) => i.path === r.path))
         .filter((i): i is SearchableItem => Boolean(i));
@@ -78,7 +83,7 @@ export function CommandPalette() {
     }
     const q = query.toLowerCase();
     return allItems.filter((i) => i.title.toLowerCase().includes(q) || i.subtitle.toLowerCase().includes(q) || i.section.toLowerCase().includes(q)).slice(0, 20);
-  }, [query, allItems, recent]);
+  }, [query, activeCategory, allItems, recent]);
 
   // Arrow-key navigation moves `activeIndex`, but the results list scrolls independently
   // (max-h-96 overflow-y-auto) — without this, repeated ArrowDown/ArrowUp can push the
@@ -143,10 +148,39 @@ export function CommandPalette() {
               <kbd className="hidden sm:inline text-[10px] font-semibold text-navy-400 border border-navy-200 dark:border-white/10 rounded px-1.5 py-0.5">ESC</kbd>
             </div>
 
+            {!query.trim() && (
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-navy-100/80 dark:border-white/8 px-3.5 py-2">
+                {(
+                  [
+                    { id: 'Top', label: 'Top' },
+                    { id: 'Document Tools', label: 'PDF & Docs' },
+                    { id: 'Academic Tools', label: 'Academic' },
+                    { id: 'Productivity', label: 'Productivity' },
+                    { id: 'Creator Tools', label: 'Creator' },
+                  ] as const
+                ).map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory(cat.id);
+                      setActiveIndex(0);
+                    }}
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      activeCategory === cat.id
+                        ? 'bg-[#0878ed] text-white'
+                        : 'bg-navy-100/70 text-navy-600 hover:bg-navy-200/70 dark:bg-white/8 dark:text-[#b7bfd3] dark:hover:bg-white/14'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="max-h-96 overflow-y-auto py-2">
               {!query.trim() && (
                 <p className="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-navy-400 dark:text-ink-500 flex items-center gap-1.5">
-                  <Clock size={11} /> {recent.length > 0 ? 'Recent' : 'Suggested'}
+                  <Clock size={11} /> {activeCategory !== 'Top' ? activeCategory : recent.length > 0 ? 'Recent' : 'Suggested'}
                 </p>
               )}
               {results.length === 0 && (

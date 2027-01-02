@@ -4,7 +4,7 @@
 // sends the same OpenAI-style body it always built and we forward it with the real Bearer
 // token attached, streaming the response straight through unchanged.
 
-import { readJsonWithSizeLimit } from '../_shared';
+import { readJsonWithSizeLimit , createUpstreamSignal } from '../_shared';
 
 export const config = { runtime: 'edge' };
 
@@ -22,15 +22,14 @@ export default async function handler(req: Request): Promise<Response> {
   if (!parsed.ok) return json({ error: { message: parsed.message } }, parsed.status);
   const payload = parsed.data;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 55_000);
+  const { signal: upstreamSignal, cleanup: cleanupSignal } = createUpstreamSignal(req.signal, 24_000);
 
   try {
     const upstream = await fetch('https://api.mistral.ai/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify(payload),
-      signal: controller.signal,
+      signal: upstreamSignal,
     });
 
     return new Response(upstream.body, {
@@ -43,6 +42,6 @@ export default async function handler(req: Request): Promise<Response> {
     }
     return json({ error: { message: 'Could not reach Mistral.' } }, 502);
   } finally {
-    clearTimeout(timeout);
+    cleanupSignal();
   }
 }

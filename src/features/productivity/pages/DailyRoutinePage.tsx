@@ -253,7 +253,7 @@ function RoutineRow({
       {dot && <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: dot }} />}
       <div className="flex-1 min-w-0">
         <p className={clsx('text-sm font-medium truncate', done && tone !== 'all' && 'line-through text-navy-400 dark:text-ink-500')}>{item.title}</p>
-        <p className="text-xs text-navy-400 dark:text-ink-500">{timeLabel(item.time)}{'\u2013'}{endTimeLabel(item)}{!item.enabled && ' \u00b7 paused'}</p>
+        <p className="text-xs text-navy-400 dark:text-ink-500">{timeLabel(item.time)}–{endTimeLabel(item)}{!item.enabled && ' \u00b7 paused'}</p>
       </div>
       <Link
         to={`/productivity/focus-mode?task=${encodeURIComponent(item.title)}`}
@@ -313,7 +313,7 @@ export default function DailyRoutinePage() {
       ) : (
         <div className="space-y-5">
           <Card>
-            <h2 className="text-sm font-semibold text-navy-700 dark:text-ink-200 mb-3">{"Today\u2019s Routine \u00b7"} {day}</h2>
+            <h2 className="text-sm font-semibold text-navy-700 dark:text-ink-200 mb-3">Today’s Routine · {day}</h2>
             {todayItems.length === 0 ? (
               <EmptyState icon={Repeat} title="Nothing scheduled today" description={"No routine block recurs on this weekday yet \u2014 add one below or check your block's selected days."} />
             ) : (

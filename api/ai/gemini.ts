@@ -4,7 +4,7 @@
 // sends the already-built Gemini request body and we forward it, streaming the response
 // straight through so the existing client-side SSE parser needs no changes.
 
-import { readJsonWithSizeLimit, MAX_AI_BODY_BYTES_VISION } from '../_shared';
+import { readJsonWithSizeLimit, MAX_AI_BODY_BYTES_VISION , createUpstreamSignal } from '../_shared';
 
 export const config = { runtime: 'edge' };
 
@@ -50,15 +50,14 @@ export default async function handler(req: Request): Promise<Response> {
   const endpoint = useStream ? 'streamGenerateContent?alt=sse&' : 'generateContent?';
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${endpoint}key=${apiKey}`;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 55_000);
+  const { signal: upstreamSignal, cleanup: cleanupSignal } = createUpstreamSignal(req.signal, 24_000);
 
   try {
     const upstream = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload.body ?? {}),
-      signal: controller.signal,
+      signal: upstreamSignal,
     });
 
     // Pass the upstream status and body straight through (including the raw SSE stream for
@@ -73,6 +72,6 @@ export default async function handler(req: Request): Promise<Response> {
     }
     return json({ error: { message: 'Could not reach Gemini.' } }, 502);
   } finally {
-    clearTimeout(timeout);
+    cleanupSignal();
   }
 }

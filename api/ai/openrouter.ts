@@ -12,7 +12,7 @@
 // server-proxy pattern as every other provider here so no OpenRouter secret ever reaches
 // the browser, regardless of what any single vendor's docs say is technically supported.
 
-import { readJsonWithSizeLimit } from '../_shared';
+import { readJsonWithSizeLimit , createUpstreamSignal } from '../_shared';
 
 export const config = { runtime: 'edge' };
 
@@ -30,8 +30,7 @@ export default async function handler(req: Request): Promise<Response> {
   if (!parsed.ok) return json({ error: { message: parsed.message } }, parsed.status);
   const payload = parsed.data;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 55_000);
+  const { signal: upstreamSignal, cleanup: cleanupSignal } = createUpstreamSignal(req.signal, 24_000);
 
   try {
     const upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -45,7 +44,7 @@ export default async function handler(req: Request): Promise<Response> {
         'X-Title': 'ALLROUNDER HELPER',
       },
       body: JSON.stringify(payload),
-      signal: controller.signal,
+      signal: upstreamSignal,
     });
 
     return new Response(upstream.body, {
@@ -58,6 +57,6 @@ export default async function handler(req: Request): Promise<Response> {
     }
     return json({ error: { message: 'Could not reach OpenRouter.' } }, 502);
   } finally {
-    clearTimeout(timeout);
+    cleanupSignal();
   }
 }
