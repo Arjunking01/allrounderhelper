@@ -83,9 +83,10 @@ export function useWelcomeBack(): WelcomeBackState {
   // Each branch only fires when its own data actually exists \u2014 nothing here is guessed.
   if (nextExam && daysRemaining(nextExam.date) <= IMMINENT_EXAM_DAYS) {
     const days = daysRemaining(nextExam.date);
+    const examLabel = nextExam.name?.trim() || nextExam.subject?.trim() || 'Your upcoming exam';
     message = days === 0
-      ? `Welcome back${namePart} \u2014 ${nextExam.subject} is today. Ready to go?`
-      : `Welcome back${namePart} \u2014 ${nextExam.subject} is coming up in ${days} day${days === 1 ? '' : 's'}.`;
+      ? `Welcome back${namePart} — ${examLabel} is today. Ready to go?`
+      : `Welcome back${namePart} — ${examLabel} is coming up in ${days} day${days === 1 ? '' : 's'}.`;
     actionLabel = 'View exam countdown';
     actionHref = '/productivity/exam-countdown';
   } else if (activeGoal) {
